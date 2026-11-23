@@ -53,6 +53,11 @@ export interface Documento {
   prioridad: Prioridad;
   anuladoMotivo: string | null;
   origenImportacion: string | null;
+  codigoSeguimiento: string | null;
+  correoContacto: string | null;
+  telefonoContacto: string | null;
+  listoParaRecoger: boolean;
+  listoEn: string | null;
   tipoDocumento: Pick<TipoDocumento, 'id' | 'codigo' | 'nombre' | 'prefijo'>;
   area: AreaRef;
   responsable: PersonaRef | null;
@@ -127,7 +132,10 @@ export interface AuditItem {
 }
 
 export interface ConsultaPublica {
-  numeroExpediente: string;
+  codigoSeguimiento: string;
+  listoParaRecoger: boolean;
+  listoEn: string | null;
+  numeroExpediente: string | null;
   anio: number;
   fechaIngreso: string;
   tipo: string;

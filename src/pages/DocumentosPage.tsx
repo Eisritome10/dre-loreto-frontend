@@ -194,6 +194,7 @@ export default function DocumentosPage() {
                       <td>{d.origen === 'EMITIDO' ? d.destinatario : d.remitente}</td>
                       <td>
                         <EstadoBadge estado={d.estado} />
+                        {d.listoParaRecoger && <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Listo para recoger</span>}
                       </td>
                       <td>{d.responsable ? nombreCompleto(d.responsable) : '—'}</td>
                     </tr>

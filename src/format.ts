@@ -62,6 +62,8 @@ export const ACCION_TEXTO: Record<string, string> = {
   ATENDER: 'Marcó como atendido',
   DEVOLVER: 'Devolvió el documento',
   ARCHIVAR: 'Archivó el documento',
+  LISTO: 'Marcó el documento como listo para recoger',
+  LISTO_QUITADO: 'Quitó la marca de listo para recoger',
   ANULAR: 'Anuló el documento',
   LOGIN: 'Inició sesión',
   CREAR: 'Creó un registro',

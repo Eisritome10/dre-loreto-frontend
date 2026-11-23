@@ -41,6 +41,8 @@ export default function NuevoDocumentoPage() {
     referencia: '',
     registroExterno: '',
     numeroExpediente: '',
+    correoContacto: '',
+    telefonoContacto: '',
     observacion: '',
     prioridad: 'NORMAL' as Prioridad,
   });
@@ -59,13 +61,18 @@ export default function NuevoDocumentoPage() {
         body: {
           origen,
           forzar,
-          ...Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== '' && !(k === 'areaId' && !tieneRol('ADMIN', 'DIRECTOR')))),
+          ...Object.fromEntries(
+            Object.entries(f).filter(
+              ([k, v]) => v !== '' && !(k === 'areaId' && !tieneRol('ADMIN', 'DIRECTOR')) && !(['correoContacto', 'telefonoContacto'].includes(k) && origen !== 'EXTERNO'),
+            ),
+          ),
         },
       }),
     onSuccess: (doc) => {
       toast.ok(`Registrado con el N° ${doc.numeroRegistro}${doc.numeroDocumento && origen === 'EMITIDO' ? ` · ${doc.numeroDocumento}` : ''}`);
       for (const k of ['documentos', 'dashboard']) qc.invalidateQueries({ queryKey: [k] });
-      navigate(`/documentos/${doc.id}`);
+      // Un documento externo termina en el cargo de recepción, que lleva el código de seguimiento
+      navigate(origen === 'EXTERNO' ? `/documentos/${doc.id}/cargo` : `/documentos/${doc.id}`);
     },
     onError: (e: Error) => {
       if (e instanceof ApiError && e.status === 409 && e.data?.code === 'POSIBLE_DUPLICADO') {
@@ -166,6 +173,16 @@ export default function NuevoDocumentoPage() {
                 </Campo>
                 <Campo etiqueta="N° de registro (REG.)" ayuda="Si otra oficina le asignó uno">
                   {(p) => <input {...p} value={f.registroExterno} onChange={(e) => set('registroExterno', e.target.value)} />}
+                </Campo>
+              </>
+            )}
+            {origen === 'EXTERNO' && (
+              <>
+                <Campo etiqueta="Correo para avisos" ayuda="Opcional. Se le avisará cuando su trámite se derive, se atienda o esté listo para recoger.">
+                  {(p) => <input {...p} type="email" autoComplete="off" value={f.correoContacto} onChange={(e) => set('correoContacto', e.target.value)} />}
+                </Campo>
+                <Campo etiqueta="Celular de contacto" ayuda="Opcional. Solo para que la oficina pueda llamarle o escribirle.">
+                  {(p) => <input {...p} type="tel" inputMode="tel" autoComplete="off" value={f.telefonoContacto} onChange={(e) => set('telefonoContacto', e.target.value)} />}
                 </Campo>
               </>
             )}

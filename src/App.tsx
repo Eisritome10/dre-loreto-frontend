@@ -11,6 +11,7 @@ import BandejaPage from './pages/BandejaPage';
 import DocumentosPage from './pages/DocumentosPage';
 import NuevoDocumentoPage from './pages/NuevoDocumentoPage';
 import DetalleDocumentoPage from './pages/DetalleDocumentoPage';
+import CargoPage from './pages/CargoPage';
 import ReportesPage from './pages/ReportesPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import AreasPage from './pages/admin/AreasPage';
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="documentos/nuevo" element={<NuevoDocumentoPage />} />
           </Route>
           <Route path="documentos/:id" element={<DetalleDocumentoPage />} />
+          <Route path="documentos/:id/cargo" element={<CargoPage />} />
           <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR']} />}>
             <Route path="reportes" element={<ReportesPage />} />
           </Route>

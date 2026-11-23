@@ -9,14 +9,19 @@ Stack: React 19 · TypeScript · Vite · React Router · TanStack Query. Sin lib
 | Ruta | Para qué sirve | Quién la ve |
 |---|---|---|
 | `/login` | Ingreso del personal | Todos |
-| `/consulta` | Consulta pública del estado de un expediente, sin sesión ni datos personales | Ciudadanía |
+| `/consulta` | Consulta pública con el código de seguimiento (también por QR o enlace del correo), sin sesión ni datos personales | Ciudadanía |
 | `/` | Inicio con contadores: por recibir, en atención, por vencer, vencidos | Todos |
 | `/bandeja` | Mis pendientes: recibir, atender o devolver | Todos |
 | `/documentos` | Listado con búsqueda, filtros y exportación a Excel | Todos |
 | `/documentos/nuevo` | Registro de documentos externos, internos y emitidos (numeración automática) | Todos menos Consulta |
-| `/documentos/:id` | Detalle, derivación, historial, modificar, archivar y anular | Según perfil |
+| `/documentos/:id` | Detalle, derivación, historial, "listo para recoger", modificar, archivar y anular | Según perfil |
+| `/documentos/:id/cargo` | Cargo de recepción imprimible con código de seguimiento y QR | Todos menos Consulta |
 | `/reportes` | Indicadores del año | Admin, Director, Secretaría |
 | `/admin/*` | Usuarios, áreas, tipos de documento y auditoría | Admin (auditoría también Director) |
+
+## Seguimiento sin cuenta
+
+Al registrar un documento externo se imprime un **cargo de recepción** con un código de seguimiento y un QR. La persona consulta en `/consulta` sin crear cuenta ni recordar contraseñas, algo importante para instituciones rurales con poca conectividad. Si deja un correo, recibe avisos cuando su trámite avanza y cuando está **listo para recoger**.
 
 ## Accesibilidad e inclusión
 
@@ -50,7 +55,7 @@ Con Docker (sirve la compilación con nginx en <http://localhost:8080>):
 docker compose up -d --build
 ```
 
-Los usuarios de prueba se crean con el seed de la API; sus correos y contraseñas locales están en `.env.example` de ese repositorio.
+Para ver los avisos por correo levante también Mailpit desde la API (<http://localhost:8025>). Los usuarios de prueba se crean con el seed de la API; sus correos y contraseñas locales están en `.env.example` de ese repositorio.
 
 ## Scripts
 

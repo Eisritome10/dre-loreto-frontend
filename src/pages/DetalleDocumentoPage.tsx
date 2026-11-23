@@ -135,12 +135,17 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
     numeroExpediente: doc.numeroExpediente ?? '',
     proveido: doc.proveido ?? '',
     observacion: doc.observacion ?? '',
+    correoContacto: doc.correoContacto ?? '',
+    telefonoContacto: doc.telefonoContacto ?? '',
     prioridad: doc.prioridad as Prioridad,
   });
   const [error, setError] = useState('');
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const guardar = useMutation({
-    mutationFn: () => api(`/documents/${doc.id}`, { method: 'PATCH', body: f }),
+    mutationFn: () => {
+      const { correoContacto, telefonoContacto, ...resto } = f;
+      return api(`/documents/${doc.id}`, { method: 'PATCH', body: doc.origen === 'EXTERNO' ? { ...resto, correoContacto: correoContacto || undefined, telefonoContacto: telefonoContacto || undefined } : resto });
+    },
     onSuccess: () => {
       toast.ok('Cambios guardados');
       refrescar();
@@ -168,6 +173,12 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
           <Campo etiqueta="Referencia">{(p) => <input {...p} value={f.referencia} onChange={(e) => set('referencia', e.target.value)} />}</Campo>
           <Campo etiqueta="N° de expediente (EXP.)">{(p) => <input {...p} value={f.numeroExpediente} onChange={(e) => set('numeroExpediente', e.target.value)} />}</Campo>
           <Campo etiqueta="N° de registro (REG.)">{(p) => <input {...p} value={f.registroExterno} onChange={(e) => set('registroExterno', e.target.value)} />}</Campo>
+          {doc.origen === 'EXTERNO' && (
+            <>
+              <Campo etiqueta="Correo de contacto">{(p) => <input {...p} type="email" value={f.correoContacto} onChange={(e) => set('correoContacto', e.target.value)} />}</Campo>
+              <Campo etiqueta="Celular de contacto">{(p) => <input {...p} type="tel" value={f.telefonoContacto} onChange={(e) => set('telefonoContacto', e.target.value)} />}</Campo>
+            </>
+          )}
           <Campo etiqueta="Proveído" className="completo">{(p) => <input {...p} value={f.proveido} onChange={(e) => set('proveido', e.target.value)} />}</Campo>
           <Campo etiqueta="Observación" className="completo">{(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}</Campo>
         </div>
@@ -194,6 +205,15 @@ export default function DetalleDocumentoPage() {
 
   const { data: doc, isPending, error } = useQuery({ queryKey: ['documento', id], queryFn: () => api<DocumentoDetalle>(`/documents/${id}`) });
 
+  const listo = useMutation({
+    mutationFn: (valor: boolean) => api(`/documents/${id}/ready`, { method: 'POST', body: { listo: valor } }),
+    onSuccess: (_r, valor) => {
+      toast.ok(valor ? (doc?.correoContacto ? 'Marcado como listo. Se avisó al usuario por correo.' : 'Marcado como listo para recoger.') : 'Se quitó la marca de listo para recoger');
+      refrescar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const archivar = useMutation({
     mutationFn: () => api(`/documents/${id}/archive`, { method: 'POST' }),
     onSuccess: () => {
@@ -212,6 +232,7 @@ export default function DetalleDocumentoPage() {
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
   const puedeArchivar = puedeGestionar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
+  const puedeMarcarListo = puedeGestionar && doc.estado !== 'ANULADO';
 
   return (
     <>
@@ -227,6 +248,16 @@ export default function DetalleDocumentoPage() {
               <button type="button" className="btn btn-primario" onClick={() => setModal('derivar')}>
                 Derivar
               </button>
+            )}
+            {puedeMarcarListo && (
+              <button type="button" className="btn" onClick={() => listo.mutate(!doc.listoParaRecoger)} disabled={listo.isPending}>
+                {doc.listoParaRecoger ? 'Quitar "listo para recoger"' : 'Marcar listo para recoger'}
+              </button>
+            )}
+            {doc.codigoSeguimiento && (
+              <Link className="btn" to={`/documentos/${doc.id}/cargo`}>
+                Cargo de recepción
+              </Link>
             )}
             {puedeEditar && (
               <button type="button" className="btn" onClick={() => setModal('editar')}>
@@ -255,6 +286,7 @@ export default function DetalleDocumentoPage() {
             <h2 id="t-datos">Datos del documento</h2>
             <div className="fila-botones">
               <EstadoBadge estado={doc.estado} />
+              {doc.listoParaRecoger && <span className="badge badge-ok">✓ Listo para recoger</span>}
               {doc.prioridad === 'URGENTE' && <span className="badge badge-error">Urgente</span>}
             </div>
           </div>
@@ -271,6 +303,9 @@ export default function DetalleDocumentoPage() {
             <Dato titulo="N° de registro (REG.)" valor={doc.registroExterno} />
             <Dato titulo="Proveído" valor={doc.proveido} />
             <Dato titulo="Registrado por" valor={nombreCompleto(doc.creadoPor)} />
+            <Dato titulo="Código de seguimiento" valor={doc.codigoSeguimiento} />
+            <Dato titulo="Correo de contacto" valor={doc.correoContacto} />
+            <Dato titulo="Celular de contacto" valor={doc.telefonoContacto} />
             <Dato titulo="Observación" valor={doc.observacion} completo />
             {doc.origenImportacion && <Dato titulo="Importado desde Excel" valor={doc.origenImportacion.replaceAll('|', ' · fila ').replace(' · fila ', ' · hoja ')} completo />}
           </dl>
