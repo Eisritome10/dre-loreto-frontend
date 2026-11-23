@@ -1,0 +1,139 @@
+export type Rol = 'ADMIN' | 'SECRETARIA' | 'DIRECTOR' | 'ESPECIALISTA' | 'CONSULTA';
+export type Origen = 'EXTERNO' | 'INTERNO' | 'EMITIDO';
+export type Estado = 'REGISTRADO' | 'DERIVADO' | 'EN_ATENCION' | 'ATENDIDO' | 'ARCHIVADO' | 'ANULADO';
+export type EstadoDerivacion = 'PENDIENTE' | 'RECIBIDA' | 'ATENDIDA' | 'DEVUELTA';
+export type Semaforo = 'SIN_PLAZO' | 'EN_PLAZO' | 'POR_VENCER' | 'VENCIDO';
+export type Prioridad = 'NORMAL' | 'URGENTE';
+
+export interface AreaRef { id: string; codigo: string; nombre: string }
+export interface Area extends AreaRef { sigla: string; activo: boolean }
+export interface PersonaRef { id: string; nombres: string; apellidos: string }
+
+export interface Usuario {
+  id: string;
+  email: string;
+  nombres: string;
+  apellidos: string;
+  rol: Rol;
+  areaId: string | null;
+  area?: AreaRef | null;
+  activo?: boolean;
+  debeCambiarPassword?: boolean;
+  ultimoAcceso?: string | null;
+}
+
+export interface UsuarioOpcion extends PersonaRef { rol: Rol; areaId: string | null }
+
+export interface TipoDocumento {
+  id: string;
+  codigo: string;
+  nombre: string;
+  prefijo: string;
+  generaNumeracion: boolean;
+  activo: boolean;
+}
+
+export interface Documento {
+  id: string;
+  origen: Origen;
+  anio: number;
+  numeroRegistro: number;
+  numeroDocumento: string | null;
+  fechaIngreso: string;
+  fechaDocumento: string | null;
+  remitente: string | null;
+  destinatario: string | null;
+  asunto: string;
+  referencia: string | null;
+  registroExterno: string | null;
+  numeroExpediente: string | null;
+  proveido: string | null;
+  observacion: string | null;
+  estado: Estado;
+  prioridad: Prioridad;
+  anuladoMotivo: string | null;
+  origenImportacion: string | null;
+  tipoDocumento: Pick<TipoDocumento, 'id' | 'codigo' | 'nombre' | 'prefijo'>;
+  area: AreaRef;
+  responsable: PersonaRef | null;
+}
+
+export interface Derivacion {
+  id: string;
+  documentoId: string;
+  estado: EstadoDerivacion;
+  fecha: string;
+  fechaLimite: string | null;
+  fechaRecepcion: string | null;
+  fechaAtencion: string | null;
+  indicaciones: string | null;
+  respuesta: string | null;
+  semaforo: Semaforo;
+  deUsuario: PersonaRef;
+  aUsuario: PersonaRef | null;
+  deArea: AreaRef | null;
+  aArea: AreaRef | null;
+}
+
+export interface EventoHistorial {
+  id: string;
+  accion: string;
+  fecha: string;
+  detalle: Record<string, unknown> | null;
+  usuario: { nombres: string; apellidos: string } | null;
+}
+
+export interface DocumentoDetalle extends Documento {
+  creadoPor: PersonaRef;
+  derivaciones: Derivacion[];
+  historial: EventoHistorial[];
+}
+
+export interface Pagina<T> { total: number; page: number; limit: number; items: T[] }
+
+export interface ItemBandeja extends Derivacion {
+  documento: Documento & { tipoDocumento: { nombre: string; prefijo: string } };
+}
+
+export interface ResumenMio {
+  porRecibir: number;
+  enAtencion: number;
+  porVencer: number;
+  vencidas: number;
+  urgentes: number;
+}
+
+export interface Resumen {
+  anio: number;
+  total: number;
+  pendientes: number;
+  porEstado: Record<string, number>;
+  porOrigen: Record<string, number>;
+  porTipo: { tipo: string; total: number }[];
+  porArea: { area: string; total: number }[];
+  porMes: { mes: number; total: number }[];
+  pendientesPorResponsable: { responsable: string; total: number }[];
+  tiempoPromedioAtencionDias: number | null;
+}
+
+export interface AuditItem {
+  id: string;
+  accion: string;
+  entidad: string;
+  entidadId: string;
+  detalle: Record<string, unknown> | null;
+  fecha: string;
+  usuario: { nombres: string; apellidos: string; email: string } | null;
+}
+
+export interface ConsultaPublica {
+  numeroExpediente: string;
+  anio: number;
+  fechaIngreso: string;
+  tipo: string;
+  asunto: string;
+  areaReceptora: string;
+  estado: Estado;
+  estadoTexto: string;
+  movimientos: { fecha: string; descripcion: string; situacion: string }[];
+}

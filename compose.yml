@@ -1,0 +1,12 @@
+# Frontend en contenedor (pruebas locales). La API debe estar en http://localhost:3000
+# (ver el compose.yml del repositorio dre-loreto-api). Abrir http://localhost:8080
+services:
+  frontend:
+    container_name: dre-loreto-frontend
+    build:
+      context: .
+      args:
+        VITE_API_URL: http://localhost:3000/api/v1
+    ports:
+      - "8080:80"
+    restart: unless-stopped

@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '../api';
+import { useAuth } from '../auth';
+import { useAreas, useTipos } from '../catalogos';
+import { fecha, hoyLima, ORIGEN_TEXTO } from '../format';
+import { useToast } from '../toast';
+import type { Documento, Origen, Prioridad } from '../types';
+import { Alerta, Campo, Encabezado, Form, Modal } from '../ui';
+
+const ORIGENES: { valor: Origen; ayuda: string }[] = [
+  { valor: 'EXTERNO', ayuda: 'Llega de otra entidad, institución educativa o persona.' },
+  { valor: 'INTERNO', ayuda: 'Circula entre oficinas de la Gerencia.' },
+  { valor: 'EMITIDO', ayuda: 'Lo elabora esta oficina (oficio, memorando, resolución…). El sistema da el número.' },
+];
+
+interface Duplicado {
+  message: string;
+  existente: { id: string; numeroRegistro: number; fechaIngreso: string; asunto: string };
+}
+
+export default function NuevoDocumentoPage() {
+  const { user, tieneRol } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const tipos = useTipos();
+  const areas = useAreas();
+
+  const soloEmitidos = tieneRol('ESPECIALISTA');
+  const [origen, setOrigen] = useState<Origen>(soloEmitidos ? 'EMITIDO' : 'EXTERNO');
+  const [f, setF] = useState({
+    tipoDocumentoId: '',
+    areaId: '',
+    fechaIngreso: hoyLima(),
+    numeroDocumento: '',
+    remitente: '',
+    destinatario: '',
+    asunto: '',
+    referencia: '',
+    registroExterno: '',
+    numeroExpediente: '',
+    observacion: '',
+    prioridad: 'NORMAL' as Prioridad,
+  });
+  const [error, setError] = useState('');
+  const [duplicado, setDuplicado] = useState<Duplicado | null>(null);
+
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const tipo = tipos.data?.find((t) => t.id === f.tipoDocumentoId);
+  const generaNumero = origen === 'EMITIDO' && !!tipo?.generaNumeracion;
+  const tiposActivos = tipos.data?.filter((t) => t.activo) ?? [];
+
+  const guardar = useMutation({
+    mutationFn: (forzar: boolean) =>
+      api<Documento>('/documents', {
+        method: 'POST',
+        body: {
+          origen,
+          forzar,
+          ...Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== '' && !(k === 'areaId' && !tieneRol('ADMIN', 'DIRECTOR')))),
+        },
+      }),
+    onSuccess: (doc) => {
+      toast.ok(`Registrado con el N° ${doc.numeroRegistro}${doc.numeroDocumento && origen === 'EMITIDO' ? ` · ${doc.numeroDocumento}` : ''}`);
+      for (const k of ['documentos', 'dashboard']) qc.invalidateQueries({ queryKey: [k] });
+      navigate(`/documentos/${doc.id}`);
+    },
+    onError: (e: Error) => {
+      if (e instanceof ApiError && e.status === 409 && e.data?.code === 'POSIBLE_DUPLICADO') {
+        setDuplicado(e.data as unknown as Duplicado);
+        return;
+      }
+      setError(e.message);
+      toast.error(e.message);
+    },
+  });
+
+  function enviar() {
+    setError('');
+    if (!f.tipoDocumentoId) return setError('Elija el tipo de documento');
+    guardar.mutate(false);
+  }
+
+  const puedeElegirArea = tieneRol('ADMIN', 'DIRECTOR');
+
+  return (
+    <>
+      <Encabezado titulo="Registrar documento" subtitulo="Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar." />
+
+      <Form onSubmit={enviar} className="apilar" aria-label="Registro de documento">
+        {error && <Alerta>{error}</Alerta>}
+
+        <fieldset className="tarjeta" style={{ margin: 0 }}>
+          <legend style={{ fontWeight: 700, padding: '0 0.4rem' }}>¿Qué tipo de registro es?</legend>
+          <div className="opciones">
+            {ORIGENES.filter((o) => !soloEmitidos || o.valor !== 'EXTERNO').map((o) => (
+              <label key={o.valor} className="opcion">
+                <input type="radio" name="origen" value={o.valor} checked={origen === o.valor} onChange={() => setOrigen(o.valor)} />
+                <span className="opcion-caja">
+                  <strong>{ORIGEN_TEXTO[o.valor]}</strong>
+                  <span>{o.ayuda}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <section className="tarjeta" aria-label="Datos del documento">
+          <div className="form-rejilla">
+            <Campo etiqueta="Tipo de documento" obligatorio>
+              {(p) => (
+                <select {...p} value={f.tipoDocumentoId} onChange={(e) => set('tipoDocumentoId', e.target.value)} required>
+                  <option value="">Seleccione…</option>
+                  {tiposActivos.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Campo>
+            <Campo etiqueta="Fecha de ingreso" obligatorio>
+              {(p) => <input {...p} type="date" value={f.fechaIngreso} max={hoyLima()} onChange={(e) => set('fechaIngreso', e.target.value)} required />}
+            </Campo>
+            {puedeElegirArea && (
+              <Campo etiqueta="Área" ayuda={`Si lo deja vacío se usa ${user?.area?.codigo ?? 'su área'}.`}>
+                {(p) => (
+                  <select {...p} value={f.areaId} onChange={(e) => set('areaId', e.target.value)}>
+                    <option value="">Mi área</option>
+                    {areas.data?.filter((a) => a.activo).map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.codigo} · {a.nombre}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Campo>
+            )}
+            <Campo
+              etiqueta="N° del documento"
+              ayuda={generaNumero ? 'Déjelo vacío: el sistema asigna el siguiente número de la serie.' : 'Tal como figura en el documento. Ej.: OFICIO N° 002-2026-IEP 60778'}
+            >
+              {(p) => <input {...p} value={f.numeroDocumento} onChange={(e) => set('numeroDocumento', e.target.value)} placeholder={generaNumero ? 'Se genera automáticamente' : ''} />}
+            </Campo>
+
+            {origen !== 'EMITIDO' && (
+              <Campo etiqueta="Remitente" obligatorio={origen === 'EXTERNO'} ayuda="Persona o institución educativa" className="completo">
+                {(p) => <input {...p} value={f.remitente} onChange={(e) => set('remitente', e.target.value)} required={origen === 'EXTERNO'} />}
+              </Campo>
+            )}
+            <Campo etiqueta="Destinatario" obligatorio={origen === 'EMITIDO'} className="completo">
+              {(p) => <input {...p} value={f.destinatario} onChange={(e) => set('destinatario', e.target.value)} required={origen === 'EMITIDO'} />}
+            </Campo>
+            <Campo etiqueta="Asunto" obligatorio className="completo">
+              {(p) => <textarea {...p} value={f.asunto} onChange={(e) => set('asunto', e.target.value)} required minLength={3} />}
+            </Campo>
+            <Campo etiqueta="Referencia" ayuda="Documento al que responde, si lo hay">
+              {(p) => <input {...p} value={f.referencia} onChange={(e) => set('referencia', e.target.value)} />}
+            </Campo>
+            {origen === 'EXTERNO' && (
+              <>
+                <Campo etiqueta="N° de expediente (EXP.)" ayuda="Solo el número, ej. 79693">
+                  {(p) => <input {...p} inputMode="numeric" value={f.numeroExpediente} onChange={(e) => set('numeroExpediente', e.target.value)} />}
+                </Campo>
+                <Campo etiqueta="N° de registro (REG.)" ayuda="Si otra oficina le asignó uno">
+                  {(p) => <input {...p} value={f.registroExterno} onChange={(e) => set('registroExterno', e.target.value)} />}
+                </Campo>
+              </>
+            )}
+            <Campo etiqueta="Prioridad">
+              {(p) => (
+                <select {...p} value={f.prioridad} onChange={(e) => set('prioridad', e.target.value as Prioridad)}>
+                  <option value="NORMAL">Normal</option>
+                  <option value="URGENTE">Urgente</option>
+                </select>
+              )}
+            </Campo>
+            <Campo etiqueta="Observación" className="completo">
+              {(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}
+            </Campo>
+          </div>
+          <div className="form-acciones">
+            <button type="button" className="btn" onClick={() => navigate(-1)}>
+              Cancelar
+            </button>
+            <button type="submit" className="btn btn-primario" disabled={guardar.isPending}>
+              {guardar.isPending ? 'Guardando…' : 'Registrar'}
+            </button>
+          </div>
+        </section>
+      </Form>
+
+      {duplicado && (
+        <Modal titulo="¿Es un documento repetido?" onClose={() => setDuplicado(null)}>
+          <div className="apilar">
+            <Alerta tipo="aviso">{duplicado.message}</Alerta>
+            <dl className="datos">
+              <div>
+                <dt>Registro existente</dt>
+                <dd>N° {duplicado.existente.numeroRegistro}</dd>
+              </div>
+              <div>
+                <dt>Ingresó el</dt>
+                <dd>{fecha(duplicado.existente.fechaIngreso)}</dd>
+              </div>
+              <div className="completo">
+                <dt>Asunto</dt>
+                <dd>{duplicado.existente.asunto}</dd>
+              </div>
+            </dl>
+            <div className="form-acciones">
+              <button type="button" className="btn" onClick={() => navigate(`/documentos/${duplicado.existente.id}`)}>
+                Ver el existente
+              </button>
+              <button
+                type="button"
+                className="btn btn-primario"
+                onClick={() => {
+                  setDuplicado(null);
+                  guardar.mutate(true);
+                }}
+              >
+                Es otro trámite, registrar
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
