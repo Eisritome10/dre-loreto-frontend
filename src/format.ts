@@ -17,6 +17,16 @@ export function hoyLima(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
 }
 
+/** El expediente se muestra como correlativo/año (ej. 1234/2026). */
+export function expediente(numero: string | null | undefined, anio: number): string | null {
+  if (!numero) return null;
+  return /^\d+$/.test(numero) ? `${numero}/${anio}` : numero;
+}
+
+export function tamanoLegible(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export const nombreCompleto = (p?: { nombres: string; apellidos: string } | null) => (p ? `${p.nombres} ${p.apellidos}` : '—');
 
 export const ESTADO_TEXTO: Record<Estado, string> = {
@@ -29,6 +39,7 @@ export const ESTADO_TEXTO: Record<Estado, string> = {
 };
 
 export const ESTADO_DERIVACION_TEXTO: Record<EstadoDerivacion, string> = {
+  EN_ESPERA: 'En espera',
   PENDIENTE: 'Por recibir',
   RECIBIDA: 'Recibido',
   ATENDIDA: 'Atendido',
@@ -43,6 +54,7 @@ export const ROL_TEXTO: Record<Rol, string> = {
   DIRECTOR: 'Director',
   ESPECIALISTA: 'Especialista',
   CONSULTA: 'Solo consulta',
+  MESA_PARTES: 'Mesa de Partes',
 };
 
 export const SEMAFORO_TEXTO: Record<Semaforo, string> = {
@@ -62,6 +74,11 @@ export const ACCION_TEXTO: Record<string, string> = {
   ATENDER: 'Marcó como atendido',
   DEVOLVER: 'Devolvió el documento',
   ARCHIVAR: 'Archivó el documento',
+  CIRCUITO: 'Inició un circuito de vistos buenos',
+  PASO_ACTIVADO: 'Pasó a la siguiente oficina del circuito',
+  NUMERAR: 'Asignó el número al documento firmado',
+  ADJUNTAR: 'Adjuntó un archivo',
+  ELIMINAR_ADJUNTO: 'Eliminó un archivo adjunto',
   LISTO: 'Marcó el documento como listo para recoger',
   LISTO_QUITADO: 'Quitó la marca de listo para recoger',
   ANULAR: 'Anuló el documento',

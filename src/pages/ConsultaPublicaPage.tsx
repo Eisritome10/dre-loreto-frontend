@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
-import { fecha } from '../format';
+import { expediente, fecha } from '../format';
 import type { ConsultaPublica } from '../types';
 import { Alerta, Campo, Cargando, Form } from '../ui';
 import { PanelAccesibilidadFlotante } from './PanelFlotante';
@@ -90,7 +90,7 @@ export default function ConsultaPublicaPage() {
                 <h2>Trámite {r.codigoSeguimiento}</h2>
                 <p className="subtitulo">
                   {r.tipo} · Ingresó el {fecha(r.fechaIngreso)} · {r.areaReceptora}
-                  {r.numeroExpediente ? ` · Expediente ${r.numeroExpediente}` : ''}
+                  {r.numeroExpediente ? ` · Expediente ${expediente(r.numeroExpediente, r.anio)}` : ''}
                 </p>
               </div>
               <Alerta tipo={r.listoParaRecoger ? 'info' : r.estado === 'ATENDIDO' || r.estado === 'ARCHIVADO' ? 'info' : 'aviso'}>
@@ -103,6 +103,10 @@ export default function ConsultaPublicaPage() {
                 </p>
               )}
               <dl className="datos">
+                <div>
+                  <dt>Dónde está ahora</dt>
+                  <dd>{r.ubicacionActual}</dd>
+                </div>
                 <div className="completo">
                   <dt>Asunto</dt>
                   <dd>{r.asunto}</dd>

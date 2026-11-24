@@ -8,6 +8,8 @@ import { AccionesDerivacion, useRefrescarTramites } from '../derivaciones';
 import { ACCION_TEXTO, fecha, fechaHora, nombreCompleto, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { DocumentoDetalle, Prioridad } from '../types';
+import Adjuntos from './detalle/Adjuntos';
+import ModalCircuito from './detalle/ModalCircuito';
 import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, SemaforoBadge } from '../ui';
 
 function Dato({ titulo, valor, completo }: { titulo: string; valor?: string | null; completo?: boolean }) {
@@ -27,11 +29,13 @@ function ModalDerivar({ id, onClose }: { id: string; onClose: () => void }) {
   const [aUsuarioId, setUsuario] = useState('');
   const [aAreaId, setArea] = useState('');
   const [indicaciones, setIndicaciones] = useState('');
+  const [dispuestoPor, setDispuestoPor] = useState('');
+  const [oficioReferencia, setOficio] = useState('');
   const [plazoDias, setPlazo] = useState(3);
   const [error, setError] = useState('');
 
   const derivar = useMutation({
-    mutationFn: () => api(`/documents/${id}/derive`, { method: 'POST', body: { aUsuarioId: aUsuarioId || undefined, aAreaId: aAreaId || undefined, indicaciones: indicaciones || undefined, plazoDias } }),
+    mutationFn: () => api(`/documents/${id}/derive`, { method: 'POST', body: { aUsuarioId: aUsuarioId || undefined, aAreaId: aAreaId || undefined, indicaciones: indicaciones || undefined, dispuestoPor: dispuestoPor || undefined, oficioReferencia: oficioReferencia || undefined, plazoDias } }),
     onSuccess: () => {
       toast.ok('Documento derivado');
       refrescar();
@@ -71,6 +75,14 @@ function ModalDerivar({ id, onClose }: { id: string; onClose: () => void }) {
         <Campo etiqueta="Plazo para atender (días)" ayuda="Define el semáforo: vence en esa fecha.">
           {(p) => <input {...p} type="number" min={0} max={60} value={plazoDias} onChange={(e) => setPlazo(Number(e.target.value))} />}
         </Campo>
+        <div className="form-rejilla">
+          <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
+            {(p) => <input {...p} value={dispuestoPor} onChange={(e) => setDispuestoPor(e.target.value)} />}
+          </Campo>
+          <Campo etiqueta="Oficio de derivación" ayuda="Opcional. Si la derivación se formaliza con un oficio.">
+            {(p) => <input {...p} value={oficioReferencia} onChange={(e) => setOficio(e.target.value)} />}
+          </Campo>
+        </div>
         <Campo etiqueta="Indicaciones (proveído)">
           {(p) => <textarea {...p} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: Atender y proyectar respuesta" />}
         </Campo>
@@ -198,10 +210,10 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
 
 export default function DetalleDocumentoPage() {
   const { id = '' } = useParams();
-  const { tieneRol, puedeGestionar, user } = useAuth();
+  const { tieneRol, puedeGestionar, puedeCerrar, user } = useAuth();
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | null>(null);
+  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | null>(null);
 
   const { data: doc, isPending, error } = useQuery({ queryKey: ['documento', id], queryFn: () => api<DocumentoDetalle>(`/documents/${id}`) });
 
@@ -209,6 +221,15 @@ export default function DetalleDocumentoPage() {
     mutationFn: (valor: boolean) => api(`/documents/${id}/ready`, { method: 'POST', body: { listo: valor } }),
     onSuccess: (_r, valor) => {
       toast.ok(valor ? (doc?.correoContacto ? 'Marcado como listo. Se avisó al usuario por correo.' : 'Marcado como listo para recoger.') : 'Se quitó la marca de listo para recoger');
+      refrescar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const numerar = useMutation({
+    mutationFn: () => api<DocumentoDetalle>(`/documents/${id}/number`, { method: 'POST' }),
+    onSuccess: (d) => {
+      toast.ok(`Número asignado: ${d.numeroDocumento}`);
       refrescar();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -230,9 +251,12 @@ export default function DetalleDocumentoPage() {
   const cerrado = doc.estado === 'ANULADO' || doc.estado === 'ARCHIVADO';
   const puedeDerivar = !cerrado && (puedeGestionar || (tieneRol('ESPECIALISTA') && doc.responsable?.id === user?.id));
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
-  const puedeArchivar = puedeGestionar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
+  const puedeArchivar = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
   const puedeMarcarListo = puedeGestionar && doc.estado !== 'ANULADO';
+  const enTramite = doc.derivaciones.some((d) => ['PENDIENTE', 'RECIBIDA', 'EN_ESPERA'].includes(d.estado));
+  const puedeCircuito = puedeCerrar && !cerrado && !enTramite;
+  const puedeNumerar = puedeCerrar && doc.pendienteNumeracion && !enTramite;
 
   return (
     <>
@@ -247,6 +271,16 @@ export default function DetalleDocumentoPage() {
             {puedeDerivar && (
               <button type="button" className="btn btn-primario" onClick={() => setModal('derivar')}>
                 Derivar
+              </button>
+            )}
+            {puedeNumerar && (
+              <button type="button" className="btn btn-primario" onClick={() => numerar.mutate()} disabled={numerar.isPending}>
+                Firmada: asignar número
+              </button>
+            )}
+            {puedeCircuito && (
+              <button type="button" className="btn" onClick={() => setModal('circuito')}>
+                Circuito de vistos buenos
               </button>
             )}
             {puedeMarcarListo && (
@@ -292,14 +326,17 @@ export default function DetalleDocumentoPage() {
           </div>
           <dl className="datos">
             <Dato titulo="Tipo" valor={doc.tipoDocumento.nombre} />
-            <Dato titulo="N° del documento" valor={doc.numeroDocumento} />
+            <Dato titulo="N° del documento" valor={doc.numeroDocumento ?? (doc.pendienteNumeracion ? 'Pendiente: se asigna cuando esté firmado' : null)} />
             <Dato titulo="Fecha de ingreso" valor={fecha(doc.fechaIngreso)} />
+            {doc.fechaMesaPartes && <Dato titulo="Recibido en Mesa de Partes" valor={fecha(doc.fechaMesaPartes)} />}
+            <Dato titulo="Dónde está ahora" valor={`${doc.ubicacionActual.area}${doc.ubicacionActual.persona ? ` · ${doc.ubicacionActual.persona}` : ''} (${doc.ubicacionActual.situacion})`} />
+            <Dato titulo="Carpeta física" valor={doc.carpetaFisica} />
             <Dato titulo="Remitente" valor={doc.remitente} />
             <Dato titulo="Destinatario" valor={doc.destinatario} />
             <Dato titulo="Responsable actual" valor={doc.responsable ? nombreCompleto(doc.responsable) : null} />
             <Dato titulo="Asunto" valor={doc.asunto} completo />
             <Dato titulo="Referencia" valor={doc.referencia} />
-            <Dato titulo="N° de expediente (EXP.)" valor={doc.numeroExpediente} />
+            <Dato titulo="N° de expediente (EXP.)" valor={doc.expedienteTexto} />
             <Dato titulo="N° de registro (REG.)" valor={doc.registroExterno} />
             <Dato titulo="Proveído" valor={doc.proveido} />
             <Dato titulo="Registrado por" valor={nombreCompleto(doc.creadoPor)} />
@@ -310,6 +347,8 @@ export default function DetalleDocumentoPage() {
             {doc.origenImportacion && <Dato titulo="Importado desde Excel" valor={doc.origenImportacion.replaceAll('|', ' · fila ').replace(' · fila ', ' · hoja ')} completo />}
           </dl>
         </section>
+
+        <Adjuntos doc={doc} />
 
         <section className="tarjeta" aria-labelledby="t-deriv">
           <h2 id="t-deriv">Derivaciones</h2>
@@ -325,6 +364,7 @@ export default function DetalleDocumentoPage() {
                       {d.aArea && d.aUsuario ? ` (${d.aArea.codigo})` : ''}
                     </strong>
                     <span className="fila-botones">
+                      {d.esVistoBueno && <span className="badge badge-info">Visto bueno {d.orden}</span>}
                       <DerivacionBadge estado={d.estado} />
                       <SemaforoBadge semaforo={d.semaforo} />
                     </span>
@@ -335,6 +375,8 @@ export default function DetalleDocumentoPage() {
                     {d.fechaAtencion ? ` · Cerrado el ${fechaHora(d.fechaAtencion)}` : ''}
                   </small>
                   {d.indicaciones && <div>Indicaciones: {d.indicaciones}</div>}
+                  {d.dispuestoPor && <div>Dispuesto por: {d.dispuestoPor}</div>}
+                  {d.oficioReferencia && <div>Oficio de derivación: {d.oficioReferencia}</div>}
                   {d.respuesta && <div>Respuesta: {d.respuesta}</div>}
                   {(d.aUsuario?.id === user?.id || (!d.aUsuario && d.aArea?.id === user?.areaId) || tieneRol('ADMIN', 'DIRECTOR')) && <AccionesDerivacion derivacion={d} compacto />}
                 </article>
@@ -369,6 +411,7 @@ export default function DetalleDocumentoPage() {
       {modal === 'derivar' && <ModalDerivar id={doc.id} onClose={() => setModal(null)} />}
       {modal === 'anular' && <ModalAnular id={doc.id} onClose={() => setModal(null)} />}
       {modal === 'editar' && <ModalEditar doc={doc} onClose={() => setModal(null)} />}
+      {modal === 'circuito' && <ModalCircuito id={doc.id} onClose={() => setModal(null)} />}
     </>
   );
 }

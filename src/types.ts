@@ -1,12 +1,15 @@
-export type Rol = 'ADMIN' | 'SECRETARIA' | 'DIRECTOR' | 'ESPECIALISTA' | 'CONSULTA';
+export type Rol = 'ADMIN' | 'SECRETARIA' | 'DIRECTOR' | 'ESPECIALISTA' | 'CONSULTA' | 'MESA_PARTES';
 export type Origen = 'EXTERNO' | 'INTERNO' | 'EMITIDO';
 export type Estado = 'REGISTRADO' | 'DERIVADO' | 'EN_ATENCION' | 'ATENDIDO' | 'ARCHIVADO' | 'ANULADO';
-export type EstadoDerivacion = 'PENDIENTE' | 'RECIBIDA' | 'ATENDIDA' | 'DEVUELTA';
+export type EstadoDerivacion = 'EN_ESPERA' | 'PENDIENTE' | 'RECIBIDA' | 'ATENDIDA' | 'DEVUELTA';
 export type Semaforo = 'SIN_PLAZO' | 'EN_PLAZO' | 'POR_VENCER' | 'VENCIDO';
 export type Prioridad = 'NORMAL' | 'URGENTE';
 
 export interface AreaRef { id: string; codigo: string; nombre: string }
-export interface Area extends AreaRef { sigla: string; activo: boolean }
+export interface Area extends AreaRef { sigla: string; activo: boolean; esMesaPartes: boolean }
+
+/** Dónde está el documento ahora. */
+export interface Ubicacion { area: string; areaNombre: string; persona: string | null; situacion: string }
 export interface PersonaRef { id: string; nombres: string; apellidos: string }
 
 export interface Usuario {
@@ -30,6 +33,7 @@ export interface TipoDocumento {
   nombre: string;
   prefijo: string;
   generaNumeracion: boolean;
+  numeraAlFirmar: boolean;
   activo: boolean;
 }
 
@@ -41,6 +45,9 @@ export interface Documento {
   numeroDocumento: string | null;
   fechaIngreso: string;
   fechaDocumento: string | null;
+  fechaMesaPartes: string | null;
+  numeradoEn: string | null;
+  ubicacionActual?: Ubicacion;
   remitente: string | null;
   destinatario: string | null;
   asunto: string;
@@ -74,6 +81,10 @@ export interface Derivacion {
   indicaciones: string | null;
   respuesta: string | null;
   semaforo: Semaforo;
+  dispuestoPor: string | null;
+  oficioReferencia: string | null;
+  orden: number | null;
+  esVistoBueno: boolean;
   deUsuario: PersonaRef;
   aUsuario: PersonaRef | null;
   deArea: AreaRef | null;
@@ -88,8 +99,24 @@ export interface EventoHistorial {
   usuario: { nombres: string; apellidos: string } | null;
 }
 
+export interface Adjunto {
+  id: string;
+  nombre: string;
+  mime: string;
+  tamano: number;
+  creadoEn: string;
+  subidoPor: { nombres: string; apellidos: string };
+}
+
 export interface DocumentoDetalle extends Documento {
   creadoPor: PersonaRef;
+  adjuntos: Adjunto[];
+  ubicacionActual: Ubicacion;
+  /** Etiqueta de la carpeta física: oficina y año. */
+  carpetaFisica: string;
+  /** Se numera cuando esté firmado (resoluciones). */
+  pendienteNumeracion: boolean;
+  expedienteTexto: string | null;
   derivaciones: Derivacion[];
   historial: EventoHistorial[];
 }
@@ -135,6 +162,7 @@ export interface ConsultaPublica {
   codigoSeguimiento: string;
   listoParaRecoger: boolean;
   listoEn: string | null;
+  ubicacionActual: string;
   numeroExpediente: string | null;
   anio: number;
   fechaIngreso: string;

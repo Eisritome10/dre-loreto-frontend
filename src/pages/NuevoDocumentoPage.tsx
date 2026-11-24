@@ -29,6 +29,7 @@ export default function NuevoDocumentoPage() {
   const areas = useAreas();
 
   const soloEmitidos = tieneRol('ESPECIALISTA');
+  const esMesa = tieneRol('MESA_PARTES');
   const [origen, setOrigen] = useState<Origen>(soloEmitidos ? 'EMITIDO' : 'EXTERNO');
   const [f, setF] = useState({
     tipoDocumentoId: '',
@@ -44,6 +45,12 @@ export default function NuevoDocumentoPage() {
     correoContacto: '',
     telefonoContacto: '',
     observacion: '',
+    fechaMesaPartes: '',
+    derivarAAreaId: '',
+    indicaciones: '',
+    dispuestoPor: '',
+    oficioReferencia: '',
+    plazoDias: 3,
     prioridad: 'NORMAL' as Prioridad,
   });
   const [error, setError] = useState('');
@@ -63,7 +70,11 @@ export default function NuevoDocumentoPage() {
           forzar,
           ...Object.fromEntries(
             Object.entries(f).filter(
-              ([k, v]) => v !== '' && !(k === 'areaId' && !tieneRol('ADMIN', 'DIRECTOR')) && !(['correoContacto', 'telefonoContacto'].includes(k) && origen !== 'EXTERNO'),
+              ([k, v]) =>
+                v !== '' &&
+                !(k === 'areaId' && !tieneRol('ADMIN', 'DIRECTOR')) &&
+                !(['correoContacto', 'telefonoContacto', 'fechaMesaPartes'].includes(k) && origen !== 'EXTERNO') &&
+                !(['indicaciones', 'dispuestoPor', 'oficioReferencia', 'plazoDias'].includes(k) && !f.derivarAAreaId),
             ),
           ),
         },
@@ -91,6 +102,9 @@ export default function NuevoDocumentoPage() {
   }
 
   const puedeElegirArea = tieneRol('ADMIN', 'DIRECTOR');
+  const areaElegida = puedeElegirArea && f.areaId ? areas.data?.find((a) => a.id === f.areaId) : undefined;
+  // Mesa de Partes asigna el N° de expediente; en otras oficinas se escribe el que dio Mesa de Partes
+  const generaExpediente = origen === 'EXTERNO' && (esMesa || !!areaElegida?.esMesaPartes);
 
   return (
     <>
@@ -102,7 +116,7 @@ export default function NuevoDocumentoPage() {
         <fieldset className="tarjeta" style={{ margin: 0 }}>
           <legend style={{ fontWeight: 700, padding: '0 0.4rem' }}>¿Qué tipo de registro es?</legend>
           <div className="opciones">
-            {ORIGENES.filter((o) => !soloEmitidos || o.valor !== 'EXTERNO').map((o) => (
+            {ORIGENES.filter((o) => (!soloEmitidos || o.valor !== 'EXTERNO') && (!esMesa || o.valor === 'EXTERNO')).map((o) => (
               <label key={o.valor} className="opcion">
                 <input type="radio" name="origen" value={o.valor} checked={origen === o.valor} onChange={() => setOrigen(o.valor)} />
                 <span className="opcion-caja">
@@ -168,9 +182,22 @@ export default function NuevoDocumentoPage() {
             </Campo>
             {origen === 'EXTERNO' && (
               <>
-                <Campo etiqueta="N° de expediente (EXP.)" ayuda="Solo el número, ej. 79693">
-                  {(p) => <input {...p} inputMode="numeric" value={f.numeroExpediente} onChange={(e) => set('numeroExpediente', e.target.value)} />}
-                </Campo>
+                {generaExpediente ? (
+                  <div className="campo">
+                    <strong>N° de expediente</strong>
+                    <span>Se asigna al guardar</span>
+                    <small className="ayuda">Correlativo del año, que se reinicia cada enero.</small>
+                  </div>
+                ) : (
+                  <Campo etiqueta="N° de expediente (EXP.)" ayuda="El que asignó Mesa de Partes. Solo el número, ej. 1234">
+                    {(p) => <input {...p} inputMode="numeric" value={f.numeroExpediente} onChange={(e) => set('numeroExpediente', e.target.value)} />}
+                  </Campo>
+                )}
+                {!esMesa && (
+                  <Campo etiqueta="Fecha en que lo recibió Mesa de Partes" ayuda="Opcional. La fecha de ingreso es la de llegada a esta oficina.">
+                    {(p) => <input {...p} type="date" value={f.fechaMesaPartes} max={hoyLima()} onChange={(e) => set('fechaMesaPartes', e.target.value)} />}
+                  </Campo>
+                )}
                 <Campo etiqueta="N° de registro (REG.)" ayuda="Si otra oficina le asignó uno">
                   {(p) => <input {...p} value={f.registroExterno} onChange={(e) => set('registroExterno', e.target.value)} />}
                 </Campo>
@@ -185,6 +212,37 @@ export default function NuevoDocumentoPage() {
                   {(p) => <input {...p} type="tel" inputMode="tel" autoComplete="off" value={f.telefonoContacto} onChange={(e) => set('telefonoContacto', e.target.value)} />}
                 </Campo>
               </>
+            )}
+            {esMesa && (
+              <fieldset className="completo" style={{ border: '1.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '1rem', margin: 0 }}>
+                <legend style={{ fontWeight: 700, padding: '0 0.4rem' }}>Derivación a la oficina</legend>
+                <div className="form-rejilla">
+                  <Campo etiqueta="Oficina de destino" obligatorio ayuda="Según el asunto y la competencia de cada oficina.">
+                    {(p) => (
+                      <select {...p} value={f.derivarAAreaId} onChange={(e) => set('derivarAAreaId', e.target.value)} required>
+                        <option value="">Seleccione…</option>
+                        {areas.data?.filter((a) => a.activo && !a.esMesaPartes).map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.codigo} · {a.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Campo>
+                  <Campo etiqueta="Plazo para atender (días)">
+                    {(p) => <input {...p} type="number" min={0} max={60} value={f.plazoDias} onChange={(e) => set('plazoDias', Number(e.target.value))} />}
+                  </Campo>
+                  <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
+                    {(p) => <input {...p} value={f.dispuestoPor} onChange={(e) => set('dispuestoPor', e.target.value)} />}
+                  </Campo>
+                  <Campo etiqueta="Oficio de derivación" ayuda="Opcional. Ej.: OFICIO N° 12-2026-MP">
+                    {(p) => <input {...p} value={f.oficioReferencia} onChange={(e) => set('oficioReferencia', e.target.value)} />}
+                  </Campo>
+                  <Campo etiqueta="Indicaciones" className="completo">
+                    {(p) => <input {...p} value={f.indicaciones} onChange={(e) => set('indicaciones', e.target.value)} placeholder="Ej.: Atender y responder" />}
+                  </Campo>
+                </div>
+              </fieldset>
             )}
             <Campo etiqueta="Prioridad">
               {(p) => (

@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, descargar } from '../api';
 import { useAuth } from '../auth';
 import { useAreas, useTipos } from '../catalogos';
-import { ESTADO_TEXTO, fecha, nombreCompleto, ORIGEN_TEXTO } from '../format';
+import { ESTADO_TEXTO, expediente, fecha, nombreCompleto, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { Documento, Pagina } from '../types';
 import { Alerta, Campo, Cargando, Encabezado, EstadoBadge, Paginador, Vacio } from '../ui';
@@ -170,6 +170,7 @@ export default function DocumentosPage() {
                     <th scope="col">Documento</th>
                     <th scope="col">Remitente / destinatario</th>
                     <th scope="col">Estado</th>
+                    <th scope="col">Ubicación actual</th>
                     <th scope="col">Responsable</th>
                   </tr>
                 </thead>
@@ -189,12 +190,22 @@ export default function DocumentosPage() {
                           {d.numeroDocumento ?? d.tipoDocumento.nombre}
                         </Link>
                         <div className="recorte">{d.asunto}</div>
-                        {d.numeroExpediente && <small>EXP. {d.numeroExpediente}</small>}
+                        {d.numeroExpediente && <small>EXP. {expediente(d.numeroExpediente, d.anio)}</small>}
                       </td>
                       <td>{d.origen === 'EMITIDO' ? d.destinatario : d.remitente}</td>
                       <td>
                         <EstadoBadge estado={d.estado} />
                         {d.listoParaRecoger && <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Listo para recoger</span>}
+                      </td>
+                      <td>
+                        {d.ubicacionActual ? (
+                          <>
+                            <span className="principal-texto">{d.ubicacionActual.area}</span>
+                            <small>{d.ubicacionActual.persona ?? d.ubicacionActual.situacion}</small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td>{d.responsable ? nombreCompleto(d.responsable) : '—'}</td>
                     </tr>

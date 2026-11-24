@@ -42,7 +42,7 @@ export default function App() {
           <Route index element={<InicioPage />} />
           <Route path="bandeja" element={<BandejaPage />} />
           <Route path="documentos" element={<DocumentosPage />} />
-          <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA']} />}>
+          <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA', 'MESA_PARTES']} />}>
             <Route path="documentos/nuevo" element={<NuevoDocumentoPage />} />
           </Route>
           <Route path="documentos/:id" element={<DetalleDocumentoPage />} />

@@ -9,8 +9,10 @@ interface AuthState {
   login: (email: string, password: string) => Promise<Usuario>;
   logout: () => void;
   refrescar: () => Promise<void>;
-  /** ¿Puede registrar y derivar documentos? */
+  /** ¿Puede registrar y derivar documentos? (incluye Mesa de Partes) */
   puedeGestionar: boolean;
+  /** ¿Puede además archivar, armar circuitos y numerar documentos firmados? */
+  puedeCerrar: boolean;
   tieneRol: (...roles: Rol[]) => boolean;
 }
 
@@ -61,7 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       refrescar,
-      puedeGestionar: !!user && ['ADMIN', 'SECRETARIA', 'DIRECTOR'].includes(user.rol),
+      puedeGestionar: !!user && ['ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES'].includes(user.rol),
+      puedeCerrar: !!user && ['ADMIN', 'SECRETARIA', 'DIRECTOR'].includes(user.rol),
       tieneRol: (...roles) => !!user && roles.includes(user.rol),
     }),
     [user, cargando, login, logout, refrescar],

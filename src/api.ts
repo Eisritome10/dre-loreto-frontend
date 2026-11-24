@@ -78,6 +78,31 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** Sube un archivo (multipart, campo "archivo"). */
+export async function subirArchivo<T>(path: string, archivo: File): Promise<T> {
+  const token = tokenStore.get();
+  const fd = new FormData();
+  fd.append('archivo', archivo);
+  let res: Response;
+  try {
+    res = await fetch(url(path), { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: fd });
+  } catch {
+    throw new ApiError(0, 'No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.');
+  }
+  if (!res.ok) throw await leerError(res);
+  return (await res.json()) as T;
+}
+
+/** Abre un archivo protegido en otra pestaña (el navegador no puede enviar el token en un enlace directo). */
+export async function abrirArchivo(path: string) {
+  const token = tokenStore.get();
+  const res = await fetch(url(path), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw await leerError(res);
+  const blobUrl = URL.createObjectURL(await res.blob());
+  window.open(blobUrl, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+}
+
 /** Descarga un archivo autenticado (p. ej. el Excel) y lo guarda con el nombre indicado. */
 export async function descargar(path: string, query: Query, nombre: string) {
   const token = tokenStore.get();

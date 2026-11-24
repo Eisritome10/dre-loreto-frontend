@@ -12,9 +12,9 @@ Stack: React 19 · TypeScript · Vite · React Router · TanStack Query. Sin lib
 | `/consulta` | Consulta pública con el código de seguimiento (también por QR o enlace del correo), sin sesión ni datos personales | Ciudadanía |
 | `/` | Inicio con contadores: por recibir, en atención, por vencer, vencidos | Todos |
 | `/bandeja` | Mis pendientes: recibir, atender o devolver | Todos |
-| `/documentos` | Listado con búsqueda, filtros y exportación a Excel | Todos |
-| `/documentos/nuevo` | Registro de documentos externos, internos y emitidos (numeración automática) | Todos menos Consulta |
-| `/documentos/:id` | Detalle, derivación, historial, "listo para recoger", modificar, archivar y anular | Según perfil |
+| `/documentos` | Listado con búsqueda, filtros, **ubicación actual** y exportación a Excel | Todos |
+| `/documentos/nuevo` | Registro de documentos externos, internos y emitidos (numeración automática). Mesa de Partes registra y deriva en un paso, con expediente automático | Todos menos Consulta |
+| `/documentos/:id` | Detalle, derivación, historial, "listo para recoger", documentos escaneados, circuito de vistos buenos, numeración al firmar, modificar, archivar y anular | Según perfil |
 | `/documentos/:id/cargo` | Cargo de recepción imprimible con código de seguimiento y QR | Todos menos Consulta |
 | `/reportes` | Indicadores del año | Admin, Director, Secretaría |
 | `/admin/*` | Usuarios, áreas, tipos de documento y auditoría | Admin (auditoría también Director) |

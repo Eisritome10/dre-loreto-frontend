@@ -30,7 +30,7 @@ export function EstadoBadge({ estado }: { estado: Estado }) {
 }
 
 export function DerivacionBadge({ estado }: { estado: EstadoDerivacion }) {
-  const clase = { PENDIENTE: 'aviso', RECIBIDA: 'info', ATENDIDA: 'ok', DEVUELTA: 'neutro' }[estado];
+  const clase = { EN_ESPERA: 'neutro', PENDIENTE: 'aviso', RECIBIDA: 'info', ATENDIDA: 'ok', DEVUELTA: 'neutro' }[estado];
   return <span className={`badge badge-${clase}`}>{ESTADO_DERIVACION_TEXTO[estado]}</span>;
 }
 

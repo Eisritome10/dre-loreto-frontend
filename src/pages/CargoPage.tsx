@@ -78,9 +78,13 @@ export default function CargoPage() {
           {doc.numeroExpediente && (
             <div>
               <dt>N° de expediente</dt>
-              <dd>{doc.numeroExpediente}</dd>
+              <dd>{doc.expedienteTexto}</dd>
             </div>
           )}
+          <div>
+            <dt>Carpeta física</dt>
+            <dd>{doc.carpetaFisica}</dd>
+          </div>
           <div>
             <dt>Presentado por</dt>
             <dd>{doc.remitente ?? '—'}</dd>
