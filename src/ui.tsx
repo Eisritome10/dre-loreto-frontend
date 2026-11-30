@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Icono } from './iconos';
 import { ESTADO_DERIVACION_TEXTO, ESTADO_TEXTO, SEMAFORO_TEXTO } from './format';
 import type { Estado, EstadoDerivacion, Semaforo } from './types';
@@ -240,6 +240,42 @@ export function Cargando({ texto = 'Cargando…', forma = 'lineas' }: { texto?: 
       ))}
     </div>
   );
+}
+
+/**
+ * Cifra que cuenta desde 0 hasta su valor al aparecer (unos 600 ms, desaceleración fuerte).
+ * Con "reducir movimiento" muestra el valor final de inmediato. El texto se escribe directo en el nodo para no re-renderizar por cuadro.
+ */
+export function Numero({ valor }: { valor: number | null | undefined }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (valor === null || valor === undefined) {
+      el.textContent = '—';
+      return;
+    }
+    const entero = Number.isInteger(valor);
+    const dar = (n: number) => (entero ? Math.round(n).toLocaleString('es-PE') : n.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || valor === 0) {
+      el.textContent = dar(valor);
+      return;
+    }
+    el.textContent = dar(0);
+    const inicio = performance.now();
+    let cuadro = 0;
+    const paso = (ahora: number) => {
+      const p = Math.min(1, (ahora - inicio) / 600);
+      el.textContent = dar(valor * (1 - Math.pow(1 - p, 4)));
+      if (p < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      el.textContent = dar(valor);
+    };
+  }, [valor]);
+  return <span ref={ref} />;
 }
 
 /** Estado vacío: un icono, el mensaje y, si conviene, la acción que lleva a lo siguiente. */

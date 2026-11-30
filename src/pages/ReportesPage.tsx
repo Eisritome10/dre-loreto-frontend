@@ -5,7 +5,7 @@ import { useAreas } from '../catalogos';
 import { ESTADO_TEXTO, MESES, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { Resumen } from '../types';
-import { Alerta, Campo, Cargando, Encabezado } from '../ui';
+import { Alerta, Campo, Cargando, Encabezado, Numero } from '../ui';
 
 function Barras({ titulo, filas }: { titulo: string; filas: { nombre: string; total: number }[] }) {
   const max = Math.max(1, ...filas.map((f) => f.total));
@@ -129,19 +129,19 @@ export default function ReportesPage() {
         <div className="apilar">
           <section className="rejilla rejilla-4" aria-label="Cifras principales">
             <div className="tarjeta">
-              <span className="contador-numero">{data.total.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={data.total} /></span>
               <span className="contador-etiqueta"> documentos</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{data.pendientes.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={data.pendientes} /></span>
               <span className="contador-etiqueta"> en trámite</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{data.tiempoPromedioAtencionDias ?? '—'}</span>
+              <span className="contador-numero"><Numero valor={data.tiempoPromedioAtencionDias} /></span>
               <span className="contador-etiqueta"> días de atención promedio</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{data.vencidasTotal.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={data.vencidasTotal} /></span>
               <span className="contador-etiqueta"> con plazo vencido</span>
             </div>
           </section>

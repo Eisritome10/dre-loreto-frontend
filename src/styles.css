@@ -428,3 +428,12 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
 .vacio { display: grid; justify-items: center; gap: 0.35rem; text-align: center; }
 .vacio-icono { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--surface-2); border: 1.5px solid var(--border); color: var(--muted); margin-bottom: 0.25rem; }
 .vacio-accion { margin-top: 0.6rem; }
+
+/* Movimiento: entradas cortas con salida fuerte. Se desactiva con "reducir movimiento" (regla global) */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+dialog.modal[open] { animation: modal-entra 220ms var(--ease-out); }
+dialog.modal[open]::backdrop { animation: fundido 200ms ease-out; }
+.toast { animation: toast-entra 300ms var(--ease-out); }
+@keyframes modal-entra { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes fundido { from { opacity: 0; } }
+@keyframes toast-entra { from { opacity: 0; transform: translateY(12px); } }
