@@ -91,6 +91,10 @@ export default function ReportesPage() {
               <span className="contador-numero">{data.tiempoPromedioAtencionDias ?? '—'}</span>
               <span className="contador-etiqueta"> días de atención promedio</span>
             </div>
+            <div className="tarjeta">
+              <span className="contador-numero">{data.vencidasTotal.toLocaleString('es-PE')}</span>
+              <span className="contador-etiqueta"> con plazo vencido</span>
+            </div>
           </section>
 
           <section className="tarjeta" aria-label="Documentos por mes">
@@ -113,6 +117,8 @@ export default function ReportesPage() {
             <Barras titulo="Por área" filas={data.porArea.map((a) => ({ nombre: a.area, total: a.total }))} />
           </div>
           <Barras titulo="Trámites pendientes por responsable" filas={data.pendientesPorResponsable.map((r) => ({ nombre: r.responsable, total: r.total }))} />
+          <Barras titulo="Plazo vencido por oficina" filas={data.vencidasPorArea} />
+          <Barras titulo="Plazo vencido por responsable" filas={data.vencidasPorPersona} />
         </div>
       )}
     </>

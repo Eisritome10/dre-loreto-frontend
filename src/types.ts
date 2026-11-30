@@ -165,6 +165,10 @@ export interface Resumen {
   porArea: { area: string; total: number }[];
   porMes: { mes: number; total: number }[];
   pendientesPorResponsable: { responsable: string; total: number }[];
+  /** Derivaciones abiertas con el plazo vencido. */
+  vencidasTotal: number;
+  vencidasPorArea: { nombre: string; total: number }[];
+  vencidasPorPersona: { nombre: string; total: number }[];
   tiempoPromedioAtencionDias: number | null;
 }
 
