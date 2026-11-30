@@ -47,6 +47,7 @@ export interface Documento {
   fechaDocumento: string | null;
   fechaMesaPartes: string | null;
   numeradoEn: string | null;
+  correlativo: number | null;
   ubicacionActual?: Ubicacion;
   remitente: string | null;
   destinatario: string | null;

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
+import { useAuth } from './auth';
+import { useAreas, useUsuariosOpciones } from './catalogos';
+import { nombreCompleto } from './format';
 import { useToast } from './toast';
 import { Alerta, Campo, Form, Modal } from './ui';
 import type { Derivacion } from './types';
@@ -13,11 +16,12 @@ export function useRefrescarTramites() {
   };
 }
 
-function ModalTexto({
+export function ModalTexto({
   titulo,
   etiqueta,
   ayuda,
   boton,
+  aviso,
   onClose,
   onEnviar,
 }: {
@@ -25,6 +29,7 @@ function ModalTexto({
   etiqueta: string;
   ayuda: string;
   boton: string;
+  aviso?: string;
   onClose: () => void;
   onEnviar: (texto: string) => Promise<void>;
 }) {
@@ -48,6 +53,7 @@ function ModalTexto({
   return (
     <Modal titulo={titulo} onClose={onClose}>
       <Form onSubmit={enviar} className="apilar">
+        {aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
         {error && <Alerta>{error}</Alerta>}
         <Campo etiqueta={etiqueta} ayuda={ayuda} obligatorio>
           {(p) => <textarea {...p} autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} required minLength={3} />}
@@ -65,11 +71,122 @@ function ModalTexto({
   );
 }
 
-/** Botones Recibir / Atender / Devolver de una derivación abierta. */
-export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<Derivacion, 'id' | 'estado'>; compacto?: boolean }) {
+/**
+ * Derivar a una persona, a una oficina o a ambas. Al elegir oficina solo se listan las personas de esa oficina;
+ * si no se elige oficina, cada persona muestra la oficina a la que pertenece.
+ */
+export function ModalDerivar({ id, onClose }: { id: string; onClose: () => void }) {
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const [modal, setModal] = useState<'atender' | 'devolver' | null>(null);
+  const usuarios = useUsuariosOpciones();
+  const areas = useAreas();
+  const [aUsuarioId, setUsuario] = useState('');
+  const [aAreaId, setArea] = useState('');
+  const [indicaciones, setIndicaciones] = useState('');
+  const [dispuestoPor, setDispuestoPor] = useState('');
+  const [oficioReferencia, setOficio] = useState('');
+  const [plazoDias, setPlazo] = useState(3);
+  const [error, setError] = useState('');
+
+  const codigoArea = (areaId: string | null) => areas.data?.find((a) => a.id === areaId)?.codigo;
+  const personas = (usuarios.data ?? []).filter((u) => u.rol !== 'CONSULTA' && (!aAreaId || u.areaId === aAreaId));
+
+  const derivar = useMutation({
+    mutationFn: () =>
+      api(`/documents/${id}/derive`, {
+        method: 'POST',
+        body: {
+          aUsuarioId: aUsuarioId || undefined,
+          aAreaId: aAreaId || undefined,
+          indicaciones: indicaciones || undefined,
+          dispuestoPor: dispuestoPor || undefined,
+          oficioReferencia: oficioReferencia || undefined,
+          plazoDias,
+        },
+      }),
+    onSuccess: () => {
+      toast.ok('Documento derivado');
+      refrescar();
+      onClose();
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  function elegirArea(valor: string) {
+    setArea(valor);
+    // Si la persona elegida no es de la oficina nueva, se quita la selección
+    const persona = usuarios.data?.find((u) => u.id === aUsuarioId);
+    if (valor && persona && persona.areaId !== valor) setUsuario('');
+  }
+
+  return (
+    <Modal titulo="Derivar documento" onClose={onClose}>
+      <Form onSubmit={() => (aUsuarioId || aAreaId ? derivar.mutate() : setError('Elija a quién se deriva'))} className="apilar">
+        {error && <Alerta>{error}</Alerta>}
+        <Campo etiqueta="Área" ayuda="Elija primero la oficina para ver solo a sus personas.">
+          {(p) => (
+            <select {...p} value={aAreaId} onChange={(e) => elegirArea(e.target.value)}>
+              <option value="">Área de la persona elegida</option>
+              {areas.data
+                ?.filter((a) => a.activo)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.codigo} · {a.nombre}
+                  </option>
+                ))}
+            </select>
+          )}
+        </Campo>
+        <Campo etiqueta="Especialista o responsable" ayuda="Elija una persona, una oficina, o ambas.">
+          {(p) => (
+            <select {...p} autoFocus value={aUsuarioId} onChange={(e) => setUsuario(e.target.value)}>
+              <option value="">Sin persona específica</option>
+              {personas.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {nombreCompleto(u)}
+                  {!aAreaId && codigoArea(u.areaId) ? ` · ${codigoArea(u.areaId)}` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+        </Campo>
+        <Campo etiqueta="Plazo para atender (días)" ayuda="Define el semáforo: vence en esa fecha.">
+          {(p) => <input {...p} type="number" min={0} max={60} value={plazoDias} onChange={(e) => setPlazo(Number(e.target.value))} />}
+        </Campo>
+        <div className="form-rejilla">
+          <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
+            {(p) => <input {...p} value={dispuestoPor} onChange={(e) => setDispuestoPor(e.target.value)} />}
+          </Campo>
+          <Campo etiqueta="Oficio de derivación" ayuda="Opcional. Si la derivación se formaliza con un oficio.">
+            {(p) => <input {...p} value={oficioReferencia} onChange={(e) => setOficio(e.target.value)} />}
+          </Campo>
+        </div>
+        <Campo etiqueta="Indicaciones (proveído)">
+          {(p) => <textarea {...p} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: Atender y proyectar respuesta" />}
+        </Campo>
+        <div className="form-acciones">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-primario" disabled={derivar.isPending}>
+            Derivar
+          </button>
+        </div>
+      </Form>
+    </Modal>
+  );
+}
+
+/**
+ * Acciones de una derivación abierta.
+ * - Quien gestiona (secretaría, mesa de partes, dirección) puede derivar desde aquí, sin salir de la bandeja.
+ * - "Dar por atendido" cierra el trámite; el aviso lo deja claro para no confundirlo con derivar.
+ */
+export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<Derivacion, 'id' | 'estado' | 'documentoId'>; compacto?: boolean }) {
+  const toast = useToast();
+  const refrescar = useRefrescarTramites();
+  const { puedeGestionar } = useAuth();
+  const [modal, setModal] = useState<'derivar' | 'atender' | 'devolver' | null>(null);
 
   const recibir = useMutation({
     mutationFn: () => api(`/derivations/${derivacion.id}/receive`, { method: 'POST' }),
@@ -91,19 +208,26 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
             Recibir
           </button>
         )}
+        {puedeGestionar && (
+          <button type="button" className={`${clase} ${derivacion.estado === 'RECIBIDA' ? 'btn-primario' : ''}`} onClick={() => setModal('derivar')}>
+            Derivar
+          </button>
+        )}
         <button type="button" className={clase} onClick={() => setModal('atender')}>
-          Atender
+          Dar por atendido
         </button>
         <button type="button" className={`${clase} btn-peligro`} onClick={() => setModal('devolver')}>
           Devolver
         </button>
       </div>
+      {modal === 'derivar' && <ModalDerivar id={derivacion.documentoId} onClose={() => setModal(null)} />}
       {modal === 'atender' && (
         <ModalTexto
-          titulo="Marcar como atendido"
+          titulo="Dar por atendido"
           etiqueta="¿Cómo se atendió?"
           ayuda="Ejemplo: se respondió con el Oficio N° 123-2026."
-          boton="Marcar atendido"
+          aviso="El trámite se cierra. Si otra persona debe atenderlo, use Derivar en vez de esta opción."
+          boton="Dar por atendido"
           onClose={() => setModal(null)}
           onEnviar={async (respuesta) => {
             await api(`/derivations/${derivacion.id}/attend`, { method: 'POST', body: { respuesta } });
