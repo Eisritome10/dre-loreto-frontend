@@ -143,6 +143,7 @@ export default function Layout() {
                   <NavLink to="/admin/areas">Áreas</NavLink>
                   <NavLink to="/admin/tipos">Tipos de documento</NavLink>
                   <NavLink to="/admin/numeracion">Numeración</NavLink>
+                  <NavLink to="/admin/feriados">Feriados</NavLink>
                 </>
               )}
               <NavLink to="/admin/auditoria">Auditoría</NavLink>

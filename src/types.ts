@@ -168,6 +168,12 @@ export interface Resumen {
   tiempoPromedioAtencionDias: number | null;
 }
 
+export interface Feriado {
+  id: string;
+  fecha: string;
+  descripcion: string;
+}
+
 export interface AuditItem {
   id: string;
   accion: string;

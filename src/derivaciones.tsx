@@ -179,7 +179,7 @@ export function ModalDerivar({ id, onClose }: { id: string; onClose: () => void 
             </select>
           )}
         </Campo>
-        <Campo etiqueta="Plazo para atender (días)" ayuda="Define el semáforo: vence en esa fecha.">
+        <Campo etiqueta="Plazo para atender (días hábiles)" ayuda="Define el semáforo: vence en esa fecha.">
           {(p) => <input {...p} type="number" min={0} max={60} value={plazoDias} onChange={(e) => setPlazo(Number(e.target.value))} />}
         </Campo>
         <div className="form-rejilla">

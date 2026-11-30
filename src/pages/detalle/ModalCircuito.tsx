@@ -116,7 +116,7 @@ export default function ModalCircuito({ id, onClose }: { id: string; onClose: ()
           </button>
         )}
         <div className="form-rejilla">
-          <Campo etiqueta="Plazo por oficina (días)" ayuda="Cuenta desde que la oficina recibe el documento.">
+          <Campo etiqueta="Plazo por oficina (días hábiles)" ayuda="Cuenta desde que la oficina recibe el documento.">
             {(c) => <input {...c} type="number" min={0} max={60} value={plazoDias} onChange={(e) => setPlazo(Number(e.target.value))} />}
           </Campo>
           <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído.">

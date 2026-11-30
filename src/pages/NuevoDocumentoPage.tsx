@@ -255,7 +255,7 @@ export default function NuevoDocumentoPage() {
                       </select>
                     )}
                   </Campo>
-                  <Campo etiqueta="Plazo para atender (días)">
+                  <Campo etiqueta="Plazo para atender (días hábiles)">
                     {(p) => <input {...p} type="number" min={0} max={60} value={f.plazoDias} onChange={(e) => set('plazoDias', Number(e.target.value))} />}
                   </Campo>
                   <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
