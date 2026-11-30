@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { AccionesDerivacion, ModalDerivar, ModalTexto, useRefrescarTramites } from '../derivaciones';
+import { AccionesDerivacion, BotonRetirar, ModalDerivar, ModalTexto, useRefrescarTramites } from '../derivaciones';
 import { ACCION_TEXTO, fecha, fechaHora, nombreCompleto, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { DocumentoDetalle, Prioridad } from '../types';
@@ -137,7 +137,7 @@ export default function DetalleDocumentoPage() {
   const { tieneRol, puedeGestionar, puedeCerrar, user } = useAuth();
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | null>(null);
+  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | 'entregar' | null>(null);
 
   const { data: doc, isPending, error } = useQuery({ queryKey: ['documento', id], queryFn: () => api<DocumentoDetalle>(`/documents/${id}`) });
 
@@ -177,7 +177,8 @@ export default function DetalleDocumentoPage() {
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
   const puedeArchivar = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
-  const puedeReabrir = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
+  const puedeReabrir = puedeCerrar && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
+  const puedeEntregar = puedeGestionar && doc.listoParaRecoger && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
   // Solo un documento atendido se avisa como listo; quitar la marca siempre está permitido
   const puedeMarcarListo = puedeGestionar && (doc.listoParaRecoger || doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
   const enTramite = doc.derivaciones.some((d) => ['PENDIENTE', 'RECIBIDA', 'EN_ESPERA'].includes(d.estado));
@@ -229,6 +230,11 @@ export default function DetalleDocumentoPage() {
                 Archivar
               </button>
             )}
+            {puedeEntregar && (
+              <button type="button" className="btn btn-primario" onClick={() => setModal('entregar')}>
+                Registrar entrega
+              </button>
+            )}
             {puedeReabrir && (
               <button type="button" className="btn" onClick={() => setModal('reabrir')}>
                 Reabrir
@@ -275,6 +281,7 @@ export default function DetalleDocumentoPage() {
             <Dato titulo="Correo de contacto" valor={doc.correoContacto} />
             <Dato titulo="Celular de contacto" valor={doc.telefonoContacto} />
             <Dato titulo="Observación" valor={doc.observacion} completo />
+            {doc.entregadoEn && <Dato titulo="Entregado al ciudadano" valor={`${fechaHora(doc.entregadoEn)} · recoge: ${doc.entregadoA ?? '—'}`} completo />}
             {doc.origenImportacion && <Dato titulo="Importado desde Excel" valor={doc.origenImportacion.replaceAll('|', ' · fila ').replace(' · fila ', ' · hoja ')} completo />}
           </dl>
         </section>
@@ -310,6 +317,7 @@ export default function DetalleDocumentoPage() {
                   {d.oficioReferencia && <div>Oficio de derivación: {d.oficioReferencia}</div>}
                   {d.respuesta && <div>Respuesta: {d.respuesta}</div>}
                   {(d.aUsuario?.id === user?.id || (!d.aUsuario && d.aArea?.id === user?.areaId) || tieneRol('ADMIN', 'DIRECTOR')) && <AccionesDerivacion derivacion={d} compacto />}
+                  {(d.deUsuario.id === user?.id || puedeCerrar) && <BotonRetirar derivacion={d} className="btn btn-chico" />}
                 </article>
               ))}
             </div>
@@ -341,6 +349,20 @@ export default function DetalleDocumentoPage() {
 
       {modal === 'derivar' && <ModalDerivar id={doc.id} onClose={() => setModal(null)} />}
       {modal === 'anular' && <ModalAnular id={doc.id} onClose={() => setModal(null)} />}
+      {modal === 'entregar' && (
+        <ModalTexto
+          titulo="Registrar entrega"
+          etiqueta="Nombre de quien recoge el documento"
+          ayuda="Quedará con la fecha y hora de la entrega, en el historial y en el cargo."
+          boton="Registrar entrega"
+          onClose={() => setModal(null)}
+          onEnviar={async (recogidoPor) => {
+            await api(`/documents/${doc.id}/deliver`, { method: 'POST', body: { recogidoPor } });
+            toast.ok('Entrega registrada');
+            refrescar();
+          }}
+        />
+      )}
       {modal === 'reabrir' && (
         <ModalTexto
           titulo="Reabrir documento"

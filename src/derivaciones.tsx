@@ -16,6 +16,35 @@ export function useRefrescarTramites() {
   };
 }
 
+/** Quien derivó retira la derivación mientras el destinatario no la haya recibido. */
+export function BotonRetirar({ derivacion, className }: { derivacion: Pick<Derivacion, 'id' | 'estado'>; className?: string }) {
+  const toast = useToast();
+  const refrescar = useRefrescarTramites();
+  const [abierto, setAbierto] = useState(false);
+  if (derivacion.estado !== 'PENDIENTE') return null;
+  return (
+    <>
+      <button type="button" className={className ?? 'btn'} onClick={() => setAbierto(true)}>
+        Retirar derivación
+      </button>
+      {abierto && (
+        <ModalTexto
+          titulo="Retirar derivación"
+          etiqueta="Motivo"
+          ayuda="Se quita de la bandeja de quien la recibiría. Si era lo último pendiente, el documento vuelve a Registrado."
+          boton="Retirar"
+          onClose={() => setAbierto(false)}
+          onEnviar={async (motivo) => {
+            await api(`/derivations/${derivacion.id}/withdraw`, { method: 'POST', body: { motivo } });
+            toast.ok('Derivación retirada');
+            refrescar();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function ModalTexto({
   titulo,
   etiqueta,
