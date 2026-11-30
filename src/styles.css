@@ -338,3 +338,25 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
   .contenido { padding: 0; max-width: none; }
   .cargo { border-width: 1.5px; max-width: none; break-inside: avoid; }
 }
+
+/* Línea de tiempo del trámite */
+.linea-tiempo { list-style: none; margin: 0; padding: 0 0 0 1.4rem; border-left: 2px solid var(--border); display: grid; gap: 0.9rem; }
+.linea-tiempo li { position: relative; display: grid; gap: 0.15rem; }
+.linea-tiempo li::before { content: ""; position: absolute; left: -1.95rem; top: 0.3rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--surface); }
+.linea-tiempo time { font-size: 0.85rem; color: var(--muted); }
+.linea-tiempo small { color: var(--muted); }
+.siguiente-paso { border-left: 4px solid var(--info); background: var(--info-soft); }
+
+/* Tablas en celular: cada fila se vuelve una tarjeta con el nombre de cada dato */
+@media (max-width: 40rem) {
+  .tabla-caja { overflow-x: visible; border: 0; background: none; }
+  .tabla-caja table, .tabla-caja tbody, .tabla-caja tr, .tabla-caja td { display: block; width: 100%; }
+  .tabla-caja thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabla-caja tr { border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.5rem 0.8rem; margin-bottom: 0.75rem; }
+  .tabla-caja td { border: 0; padding: 0.3rem 0; max-width: none; }
+  .tabla-caja td[data-label]::before { content: attr(data-label); display: block; font-size: 0.78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+}
+
+/* Ayuda por perfil */
+.ayuda-lista { display: grid; gap: 0.9rem; margin: 0; }
+.ayuda-lista dd { margin: 0.2rem 0 0; color: var(--muted); }

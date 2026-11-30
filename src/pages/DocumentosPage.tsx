@@ -61,7 +61,7 @@ export default function DocumentosPage() {
     <>
       <Encabezado
         titulo="Documentos"
-        subtitulo="Busque por asunto, remitente, número de documento, expediente o N° de registro."
+        subtitulo="Busque por asunto, remitente, número de documento, expediente o N° de registro. No distingue tildes."
         acciones={
           <>
             <button type="button" className="btn" onClick={exportar}>
@@ -177,27 +177,27 @@ export default function DocumentosPage() {
                 <tbody>
                   {data.items.map((d) => (
                     <tr key={d.id}>
-                      <td className="num">
+                      <td className="num" data-label="N°">
                         {d.numeroRegistro}
                         <small>{d.area.codigo}</small>
                       </td>
-                      <td>
+                      <td data-label="Ingreso">
                         {fecha(d.fechaIngreso)}
                         <small>{ORIGEN_TEXTO[d.origen]}</small>
                       </td>
-                      <td style={{ maxWidth: '28rem' }}>
+                      <td data-label="Documento" style={{ maxWidth: '28rem' }}>
                         <Link className="enlace-fila" to={`/documentos/${d.id}`}>
                           {d.numeroDocumento ?? d.tipoDocumento.nombre}
                         </Link>
                         <div className="recorte">{d.asunto}</div>
                         {d.numeroExpediente && <small>EXP. {expediente(d.numeroExpediente, d.anio)}</small>}
                       </td>
-                      <td>{d.origen === 'EMITIDO' ? d.destinatario : d.remitente}</td>
-                      <td>
+                      <td data-label="Remitente / destinatario">{d.origen === 'EMITIDO' ? d.destinatario : d.remitente}</td>
+                      <td data-label="Estado">
                         <EstadoBadge estado={d.estado} />
                         {d.listoParaRecoger && <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Listo para recoger</span>}
                       </td>
-                      <td>
+                      <td data-label="Ubicación actual">
                         {d.ubicacionActual ? (
                           <>
                             <span className="principal-texto">{d.ubicacionActual.area}</span>
@@ -207,7 +207,7 @@ export default function DocumentosPage() {
                           '—'
                         )}
                       </td>
-                      <td>{d.responsable ? nombreCompleto(d.responsable) : '—'}</td>
+                      <td data-label="Responsable">{d.responsable ? nombreCompleto(d.responsable) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

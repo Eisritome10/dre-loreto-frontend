@@ -184,6 +184,39 @@ export function Campo({
   );
 }
 
+/** Pide confirmación antes de una acción que cierra un trámite o no tiene vuelta atrás fácil. */
+export function ModalConfirmar({
+  titulo,
+  mensaje,
+  boton,
+  peligro = true,
+  onConfirmar,
+  onClose,
+}: {
+  titulo: string;
+  mensaje: string;
+  boton: string;
+  peligro?: boolean;
+  onConfirmar: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal titulo={titulo} onClose={onClose}>
+      <div className="apilar">
+        <p>{mensaje}</p>
+        <div className="form-acciones">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className={`btn ${peligro ? 'btn-peligro' : 'btn-primario'}`} onClick={onConfirmar} autoFocus>
+            {boton}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export function Alerta({ tipo = 'error', children }: { tipo?: 'error' | 'info' | 'aviso'; children: ReactNode }) {
   return (
     <div className={`alerta alerta-${tipo}`} role={tipo === 'error' ? 'alert' : 'status'}>

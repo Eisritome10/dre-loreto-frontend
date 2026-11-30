@@ -73,6 +73,8 @@ export interface Documento {
   tipoDocumento: Pick<TipoDocumento, 'id' | 'codigo' | 'nombre' | 'prefijo'>;
   area: AreaRef;
   responsable: PersonaRef | null;
+  creadoEn: string;
+  actualizadoEn: string;
 }
 
 export interface Derivacion {
@@ -170,6 +172,18 @@ export interface Resumen {
   vencidasPorArea: { nombre: string; total: number }[];
   vencidasPorPersona: { nombre: string; total: number }[];
   tiempoPromedioAtencionDias: number | null;
+}
+
+export type TipoRemitente = 'INSTITUCION' | 'PERSONA';
+
+export interface Institucion {
+  id: string;
+  tipo: TipoRemitente;
+  nombre: string;
+  codigoModular: string | null;
+  ruc: string | null;
+  dni: string | null;
+  activo: boolean;
 }
 
 export interface Feriado {

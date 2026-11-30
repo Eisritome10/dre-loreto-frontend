@@ -19,6 +19,8 @@ import TiposPage from './pages/admin/TiposPage';
 import NumeracionPage from './pages/admin/NumeracionPage';
 import FeriadosPage from './pages/admin/FeriadosPage';
 import AuditoriaPage from './pages/admin/AuditoriaPage';
+import InstitucionesPage from './pages/InstitucionesPage';
+import AyudaPage from './pages/AyudaPage';
 
 function RequireAuth() {
   const { user, cargando } = useAuth();
@@ -43,12 +45,16 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
           <Route path="bandeja" element={<BandejaPage />} />
+          <Route path="ayuda" element={<AyudaPage />} />
           <Route path="documentos" element={<DocumentosPage />} />
           <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA', 'MESA_PARTES']} />}>
             <Route path="documentos/nuevo" element={<NuevoDocumentoPage />} />
           </Route>
           <Route path="documentos/:id" element={<DetalleDocumentoPage />} />
           <Route path="documentos/:id/cargo" element={<CargoPage />} />
+          <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES']} />}>
+            <Route path="instituciones" element={<InstitucionesPage />} />
+          </Route>
           <Route element={<RequireRole roles={['ADMIN', 'SECRETARIA', 'DIRECTOR']} />}>
             <Route path="reportes" element={<ReportesPage />} />
           </Route>

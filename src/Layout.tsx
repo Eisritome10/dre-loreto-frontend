@@ -133,7 +133,9 @@ export default function Layout() {
             Documentos
           </NavLink>
           {puedeRegistrar && <NavLink to="/documentos/nuevo">Registrar documento</NavLink>}
+          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES') && <NavLink to="/instituciones">Remitentes</NavLink>}
           {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && <NavLink to="/reportes">Reportes</NavLink>}
+          <NavLink to="/ayuda">Ayuda</NavLink>
           {tieneRol('ADMIN', 'DIRECTOR') && (
             <>
               <span className="menu-titulo">Administración</span>

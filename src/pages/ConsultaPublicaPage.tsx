@@ -30,6 +30,7 @@ export default function ConsultaPublicaPage() {
   // Si el usuario llega desde el QR o desde el enlace del correo, la consulta se hace sola
   useEffect(() => {
     const c = params.get('codigo');
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consulta única al abrir el enlace o el QR
     if (c) buscar(c);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -9,7 +9,8 @@ import { useToast } from '../toast';
 import type { DocumentoDetalle, Prioridad } from '../types';
 import Adjuntos from './detalle/Adjuntos';
 import ModalCircuito from './detalle/ModalCircuito';
-import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, SemaforoBadge } from '../ui';
+import { LineaDeTiempo, SiguientePaso } from './detalle/Seguimiento';
+import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, ModalConfirmar, SemaforoBadge } from '../ui';
 
 function Dato({ titulo, valor, completo }: { titulo: string; valor?: string | null; completo?: boolean }) {
   return (
@@ -139,7 +140,7 @@ export default function DetalleDocumentoPage() {
   const { tieneRol, puedeGestionar, puedeCerrar, user } = useAuth();
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | 'entregar' | null>(null);
+  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | 'entregar' | 'archivar' | null>(null);
 
   const { data: doc, isPending, error } = useQuery({ queryKey: ['documento', id], queryFn: () => api<DocumentoDetalle>(`/documents/${id}`) });
 
@@ -233,7 +234,7 @@ export default function DetalleDocumentoPage() {
               </button>
             )}
             {puedeArchivar && (
-              <button type="button" className="btn" onClick={() => archivar.mutate()} disabled={archivar.isPending}>
+              <button type="button" className="btn" onClick={() => setModal('archivar')} disabled={archivar.isPending}>
                 Archivar
               </button>
             )}
@@ -258,6 +259,7 @@ export default function DetalleDocumentoPage() {
 
       <div className="apilar">
         {doc.estado === 'ANULADO' && <Alerta>Documento anulado. Motivo: {doc.anuladoMotivo}</Alerta>}
+        <SiguientePaso doc={doc} /><LineaDeTiempo doc={doc} />
 
         <section className="tarjeta" aria-labelledby="t-datos">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
@@ -378,6 +380,9 @@ export default function DetalleDocumentoPage() {
       </div>
 
       {modal === 'derivar' && <ModalDerivar id={doc.id} onClose={() => setModal(null)} />}
+      {modal === 'archivar' && (
+        <ModalConfirmar titulo="Archivar documento" mensaje="El trámite se cierra y pasa al archivo. Podrá reabrirlo después si vuelve a necesitarse. ¿Desea archivarlo?" boton="Sí, archivar" peligro={false} onConfirmar={() => { archivar.mutate(); setModal(null); }} onClose={() => setModal(null)} />
+      )}
       {modal === 'anular' && <ModalAnular id={doc.id} onClose={() => setModal(null)} />}
       {modal === 'entregar' && (
         <ModalTexto

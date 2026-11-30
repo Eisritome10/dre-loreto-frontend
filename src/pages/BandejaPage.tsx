@@ -38,7 +38,7 @@ export default function BandejaPage() {
             <tbody>
               {data.map((d) => (
                 <tr key={d.id}>
-                  <td>
+                  <td data-label="Documento">
                     <Link className="enlace-fila" to={`/documentos/${d.documentoId}`}>
                       {d.documento.numeroDocumento ?? `${d.documento.tipoDocumento.nombre} N° ${d.documento.numeroRegistro}`}
                     </Link>
@@ -46,17 +46,17 @@ export default function BandejaPage() {
                     {d.documento.prioridad === 'URGENTE' && <span className="badge badge-error">Urgente</span>}
                     {d.indicaciones && <small>Indicación: {d.indicaciones}</small>}
                   </td>
-                  <td>
+                  <td data-label="Derivado por">
                     {nombreCompleto(d.deUsuario)}
                     <small>{fecha(d.fecha)}</small>
                   </td>
-                  <td>
+                  <td data-label="Plazo">
                     {fecha(d.fechaLimite)} <SemaforoBadge semaforo={d.semaforo} />
                   </td>
-                  <td>
+                  <td data-label="Situación">
                     <DerivacionBadge estado={d.estado} />
                   </td>
-                  <td>
+                  <td data-label="Acciones">
                     <AccionesDerivacion derivacion={d} compacto />
                   </td>
                 </tr>

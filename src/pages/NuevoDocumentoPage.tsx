@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useAreas, useTipos } from '../catalogos';
 import { fecha, hoyLima, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
-import type { Documento, DocumentoDetalle, Origen, Prioridad } from '../types';
+import type { Documento, DocumentoDetalle, Institucion, Origen, Prioridad } from '../types';
 import { Alerta, Campo, Encabezado, Form, Modal } from '../ui';
 
 const ORIGENES: { valor: Origen; ayuda: string }[] = [
@@ -43,6 +43,7 @@ export default function NuevoDocumentoPage() {
     fechaIngreso: hoyLima(),
     numeroDocumento: '',
     remitente: '',
+    institucionId: '',
     destinatario: '',
     asunto: '',
     referencia: '',
@@ -77,6 +78,20 @@ export default function NuevoDocumentoPage() {
   }, [original.data]);
 
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  // Catálogo de remitentes: se busca mientras escribe; si el nombre coincide con uno del catálogo, se usa ese registro
+  const buscarRemitente = f.remitente.trim();
+  const remitentes = useQuery({
+    queryKey: ['instituciones', buscarRemitente],
+    queryFn: () => api<Institucion[]>('/instituciones', { query: { q: buscarRemitente } }),
+    enabled: buscarRemitente.length >= 2 && origen !== 'EMITIDO',
+    placeholderData: keepPreviousData,
+  });
+  const elegido = remitentes.data?.find((i) => i.id === f.institucionId);
+  function escribirRemitente(texto: string) {
+    const coincide = remitentes.data?.find((i) => i.nombre.toLowerCase() === texto.trim().toLowerCase());
+    setF((x) => ({ ...x, remitente: texto, institucionId: coincide?.id ?? '' }));
+  }
   const tipo = tipos.data?.find((t) => t.id === f.tipoDocumentoId);
   const generaNumero = origen === 'EMITIDO' && !!tipo?.generaNumeracion;
   const tiposActivos = tipos.data?.filter((t) => t.activo) ?? [];
@@ -193,9 +208,30 @@ export default function NuevoDocumentoPage() {
             </Campo>
 
             {origen !== 'EMITIDO' && (
-              <Campo etiqueta="Remitente" obligatorio={origen === 'EXTERNO'} ayuda="Persona o institución educativa" className="completo">
-                {(p) => <input {...p} value={f.remitente} onChange={(e) => set('remitente', e.target.value)} required={origen === 'EXTERNO'} />}
+              <>
+              <Campo
+                etiqueta="Remitente"
+                obligatorio={origen === 'EXTERNO'}
+                ayuda={elegido ? `Del catálogo${elegido.codigoModular ? ` · código modular ${elegido.codigoModular}` : ''}${elegido.ruc ? ` · RUC ${elegido.ruc}` : ''}${elegido.dni ? ` · DNI ${elegido.dni}` : ''}` : 'Escriba para buscar en el catálogo. Si no existe, escriba el nombre completo.'}
+                className="completo"
+              >
+                {(p) => (
+                  <input
+                    {...p}
+                    value={f.remitente}
+                    onChange={(e) => escribirRemitente(e.target.value)}
+                    required={origen === 'EXTERNO'}
+                    list="remitentes-catalogo"
+                    autoComplete="off"
+                  />
+                )}
               </Campo>
+              <datalist id="remitentes-catalogo">
+                {remitentes.data?.map((i) => (
+                  <option key={i.id} value={i.nombre} label={[i.tipo === 'PERSONA' ? 'Persona' : 'Institución', i.codigoModular, i.ruc, i.dni].filter(Boolean).join(' · ')} />
+                ))}
+              </datalist>
+              </>
             )}
             <Campo etiqueta="Destinatario" obligatorio={origen === 'EMITIDO'} className="completo">
               {(p) => <input {...p} value={f.destinatario} onChange={(e) => set('destinatario', e.target.value)} required={origen === 'EMITIDO'} />}
