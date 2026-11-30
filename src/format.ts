@@ -9,7 +9,8 @@ export function fecha(iso: string | null | undefined): string {
 
 export function fechaHora(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' });
+  // Mismo formato de fecha que `fecha()` (año completo), con la hora de Lima
+  return new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Lima' });
 }
 
 /** Fecha de hoy en Lima, formato AAAA-MM-DD (valor por defecto de los campos de fecha). */

@@ -78,7 +78,7 @@ export default function DocumentosPage() {
 
       <div className="tarjeta" role="search" aria-label="Filtros de documentos" style={{ marginBottom: '1rem' }}>
         <div className="filtros">
-          <Campo etiqueta="Buscar" className="amplio" ayuda="Pulse / para ir a este campo">
+          <Campo etiqueta="Buscar" className="amplio" ayuda={matchMedia('(pointer: fine)').matches ? 'Pulse / para ir a este campo' : undefined}>
             {(p) => <input {...p} data-busqueda type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Asunto, remitente, N° de expediente…" />}
           </Campo>
           <Campo etiqueta="Estado">
