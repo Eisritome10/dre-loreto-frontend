@@ -362,7 +362,7 @@ export default function DetalleDocumentoPage() {
                   {d.oficioReferencia && <div>Oficio de derivación: {d.oficioReferencia}</div>}
                   {d.respuesta && <div>Respuesta: {d.respuesta}</div>}
                   {(d.aUsuario?.id === user?.id || (!d.aUsuario && d.aArea?.id === user?.areaId) || tieneRol('ADMIN', 'DIRECTOR')) && <AccionesDerivacion derivacion={d} compacto />}
-                  {(d.deUsuario.id === user?.id || puedeCerrar) && <BotonRetirar derivacion={d} className="btn btn-chico" />}
+                  {(d.deUsuario.id === user?.id || tieneRol('ADMIN', 'DIRECTOR') || (tieneRol('SECRETARIA') && d.deArea?.id === user?.areaId)) && <BotonRetirar derivacion={d} className="btn btn-chico" />}
                 </article>
               ))}
             </div>
