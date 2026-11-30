@@ -35,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!tokenStore.get()) return;
+    // Al arrancar la app se valida la sesión guardada: es una sincronización con el servidor, no un cambio en cascada
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refrescar()
       .catch(() => tokenStore.clear())
       .finally(() => setCargando(false));

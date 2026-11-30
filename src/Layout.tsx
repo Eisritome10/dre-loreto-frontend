@@ -5,6 +5,7 @@ import { api } from './api';
 import { useA11y, type Tamano, type Tema } from './a11y';
 import { useAuth } from './auth';
 import { ROL_TEXTO } from './format';
+import { Icono } from './iconos';
 import type { ResumenMio } from './types';
 
 function PanelAccesibilidad() {
@@ -39,8 +40,9 @@ function PanelAccesibilidad() {
 
   return (
     <div className="a11y" ref={caja}>
-      <button type="button" className="btn" aria-expanded={abierto} aria-controls="panel-a11y" onClick={() => setAbierto((a) => !a)}>
-        <span aria-hidden="true">Aa</span> Accesibilidad
+      <button type="button" className="btn" aria-label="Accesibilidad" aria-expanded={abierto} aria-controls="panel-a11y" onClick={() => setAbierto((a) => !a)}>
+        <span aria-hidden="true">Aa</span>
+        <span className="oculto-movil" aria-hidden="true">Accesibilidad</span>
       </button>
       {abierto && (
         <div className="a11y-panel" id="panel-a11y" role="group" aria-label="Opciones de accesibilidad">
@@ -57,7 +59,7 @@ function PanelAccesibilidad() {
             Tono al guardar o al ocurrir un error
           </label>
           <p className="sugerencia">
-            Atajos: <kbd>/</kbd> busca, <kbd>Alt</kbd>+<kbd>N</kbd> registra un documento, <kbd>Enter</kbd> pasa al siguiente campo, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> guarda.
+            Atajos: <kbd>/</kbd> busca, <kbd>Alt</kbd>+<kbd>N</kbd> registra un documento, <kbd>Alt</kbd>+<kbd>B</kbd> abre la bandeja, <kbd>Alt</kbd>+<kbd>D</kbd> los documentos, <kbd>Enter</kbd> pasa al siguiente campo, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> guarda.
           </p>
         </div>
       )}
@@ -78,6 +80,8 @@ export default function Layout() {
   useEffect(() => {
     principal.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    // En el menú horizontal, el enlace de la pantalla actual queda a la vista
+    document.querySelector('.menu a[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [pathname]);
 
   useEffect(() => {
@@ -94,6 +98,14 @@ export default function Layout() {
       if (e.altKey && e.key.toLowerCase() === 'n' && puedeGestionar) {
         e.preventDefault();
         navigate('/documentos/nuevo');
+      }
+      if (e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        navigate('/bandeja');
+      }
+      if (e.altKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        navigate('/documentos');
       }
     };
     document.addEventListener('keydown', atajo);
@@ -119,9 +131,11 @@ export default function Layout() {
         </NavLink>
         <nav className="menu" aria-label="Principal">
           <NavLink to="/" end>
+            <Icono nombre="inicio" />
             Inicio
           </NavLink>
-          <NavLink to="/bandeja">
+          <NavLink to="/bandeja" title="Atajo: Alt + B" aria-keyshortcuts="Alt+B">
+            <Icono nombre="bandeja" />
             Mi bandeja
             {pendientes > 0 && (
               <span className="contador" aria-label={`${pendientes} pendientes`}>
@@ -129,28 +143,74 @@ export default function Layout() {
               </span>
             )}
           </NavLink>
-          <NavLink to="/documentos" end>
+          <NavLink to="/documentos" end title="Atajo: Alt + D" aria-keyshortcuts="Alt+D">
+            <Icono nombre="documentos" />
             Documentos
           </NavLink>
-          {puedeRegistrar && <NavLink to="/documentos/nuevo">Registrar documento</NavLink>}
-          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && <NavLink to="/reportes">Reportes</NavLink>}
+          {puedeRegistrar && (
+            <NavLink to="/documentos/nuevo" title="Atajo: Alt + N" aria-keyshortcuts="Alt+N">
+              <Icono nombre="registrar" />
+              Registrar documento
+            </NavLink>
+          )}
+          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES') && (
+            <>
+              <span className="menu-titulo">Gestión</span>
+              <NavLink to="/instituciones">
+                <Icono nombre="remitentes" />
+                Remitentes
+              </NavLink>
+              {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && (
+                <NavLink to="/reportes">
+                  <Icono nombre="reportes" />
+                  Reportes
+                </NavLink>
+              )}
+            </>
+          )}
           {tieneRol('ADMIN', 'DIRECTOR') && (
             <>
               <span className="menu-titulo">Administración</span>
               {tieneRol('ADMIN') && (
                 <>
-                  <NavLink to="/admin/usuarios">Usuarios</NavLink>
-                  <NavLink to="/admin/areas">Áreas</NavLink>
-                  <NavLink to="/admin/tipos">Tipos de documento</NavLink>
+                  <NavLink to="/admin/usuarios">
+                    <Icono nombre="usuarios" />
+                    Usuarios
+                  </NavLink>
+                  <NavLink to="/admin/areas">
+                    <Icono nombre="areas" />
+                    Áreas
+                  </NavLink>
+                  <NavLink to="/admin/tipos">
+                    <Icono nombre="tipos" />
+                    Tipos de documento
+                  </NavLink>
+                  <NavLink to="/admin/numeracion">
+                    <Icono nombre="numeracion" />
+                    Numeración
+                  </NavLink>
+                  <NavLink to="/admin/feriados">
+                    <Icono nombre="feriados" />
+                    Feriados
+                  </NavLink>
                 </>
               )}
-              <NavLink to="/admin/auditoria">Auditoría</NavLink>
+              <NavLink to="/admin/auditoria">
+                <Icono nombre="auditoria" />
+                Auditoría
+              </NavLink>
             </>
           )}
-          <span className="menu-titulo">Ciudadanía</span>
-          <a href="/consulta" target="_blank" rel="noreferrer">
-            Consulta pública <span className="solo-lectores">(se abre en otra pestaña)</span>
-          </a>
+          <div className="menu-pie">
+            <NavLink to="/ayuda">
+              <Icono nombre="ayuda" />
+              Ayuda
+            </NavLink>
+            <a href="/consulta" target="_blank" rel="noreferrer">
+              <Icono nombre="consulta" />
+              Consulta pública <span className="solo-lectores">(se abre en otra pestaña)</span>
+            </a>
+          </div>
         </nav>
       </aside>
 

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, descargar } from '../api';
+import { useAreas } from '../catalogos';
 import { ESTADO_TEXTO, MESES, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { Resumen } from '../types';
-import { Alerta, Campo, Cargando, Encabezado } from '../ui';
+import { Alerta, Campo, Cargando, Encabezado, Numero } from '../ui';
 
 function Barras({ titulo, filas }: { titulo: string; filas: { nombre: string; total: number }[] }) {
   const max = Math.max(1, ...filas.map((f) => f.total));
@@ -12,7 +13,7 @@ function Barras({ titulo, filas }: { titulo: string; filas: { nombre: string; to
     <section className="tarjeta" aria-label={titulo}>
       <h2>{titulo}</h2>
       {filas.length === 0 ? (
-        <p className="subtitulo">Sin datos para este año.</p>
+        <p className="subtitulo">Sin datos para este periodo.</p>
       ) : (
         <div className="barras">
           {filas.map((f) => (
@@ -32,15 +33,31 @@ function Barras({ titulo, filas }: { titulo: string; filas: { nombre: string; to
   );
 }
 
+/** Año, o rango de fechas si se elige uno; y la oficina, si se filtra por una. Solo se envían los filtros con valor. */
+type Periodo = { anio?: number; desde?: string; hasta?: string; areaId?: string };
+
 export default function ReportesPage() {
   const toast = useToast();
+  const areas = useAreas();
   const anioActual = new Date().getFullYear();
   const [anio, setAnio] = useState(anioActual);
-  const { data, isPending, error } = useQuery({ queryKey: ['dashboard', 'summary', anio], queryFn: () => api<Resumen>('/dashboard/summary', { query: { anio } }) });
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [areaId, setAreaId] = useState('');
+
+  const usaRango = !!(desde || hasta);
+  const periodo: Periodo = usaRango ? { desde: desde || undefined, hasta: hasta || undefined } : { anio };
+  const filtros: Periodo = { ...periodo, areaId: areaId || undefined };
+  const area = areas.data?.find((a) => a.id === areaId);
+
+  const { data, isPending, error } = useQuery({
+    queryKey: ['dashboard', 'summary', filtros],
+    queryFn: () => api<Resumen>('/dashboard/summary', { query: filtros }),
+  });
 
   async function exportar() {
     try {
-      await descargar('/documents/export', { anio }, `documentos-${anio}.xlsx`);
+      await descargar('/documents/export', filtros, `documentos${area ? `-${area.codigo}` : ''}-${usaRango ? `${desde || 'inicio'}_${hasta || 'hoy'}` : anio}.xlsx`);
       toast.ok('Se descargó el archivo de Excel');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo exportar');
@@ -48,22 +65,25 @@ export default function ReportesPage() {
   }
 
   const maxMes = Math.max(1, ...(data?.porMes.map((m) => m.total) ?? [1]));
+  const subtitulo = usaRango
+    ? `Indicadores del ${desde || 'inicio'} al ${hasta || 'día de hoy'}${area ? ` · ${area.nombre}` : ''}.`
+    : `Indicadores del año ${anio}${area ? ` · ${area.nombre}` : ''}.`;
 
   return (
     <>
       <Encabezado
         titulo="Reportes"
-        subtitulo="Indicadores del año para la dirección."
+        subtitulo={subtitulo}
         acciones={
           <button type="button" className="btn" onClick={exportar}>
             Exportar documentos a Excel
           </button>
         }
       />
-      <div className="tarjeta" style={{ marginBottom: '1rem', maxWidth: '14rem' }}>
-        <Campo etiqueta="Año">
+      <div className="tarjeta filtros" role="search" aria-label="Filtros de reportes" style={{ marginBottom: '1rem' }}>
+        <Campo etiqueta="Año" ayuda={usaRango ? 'Se ignora mientras use un rango de fechas.' : undefined}>
           {(p) => (
-            <select {...p} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+            <select {...p} value={anio} onChange={(e) => setAnio(Number(e.target.value))} disabled={usaRango}>
               {Array.from({ length: 4 }, (_, i) => anioActual - i).map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -72,24 +92,57 @@ export default function ReportesPage() {
             </select>
           )}
         </Campo>
+        <Campo etiqueta="Desde">{(p) => <input {...p} type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />}</Campo>
+        <Campo etiqueta="Hasta">{(p) => <input {...p} type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />}</Campo>
+        <Campo etiqueta="Oficina">
+          {(p) => (
+            <select {...p} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+              <option value="">Todas las oficinas</option>
+              {areas.data
+                ?.filter((a) => a.activo)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.codigo} · {a.nombre}
+                  </option>
+                ))}
+            </select>
+          )}
+        </Campo>
+        {(usaRango || areaId) && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setDesde('');
+              setHasta('');
+              setAreaId('');
+            }}
+          >
+            Quitar filtros
+          </button>
+        )}
       </div>
 
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tarjetas" />}
       {error && <Alerta>{error.message}</Alerta>}
       {data && (
         <div className="apilar">
           <section className="rejilla rejilla-4" aria-label="Cifras principales">
             <div className="tarjeta">
-              <span className="contador-numero">{data.total.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={data.total} /></span>
               <span className="contador-etiqueta"> documentos</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{data.pendientes.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={data.pendientes} /></span>
               <span className="contador-etiqueta"> en trámite</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{data.tiempoPromedioAtencionDias ?? '—'}</span>
+              <span className="contador-numero"><Numero valor={data.tiempoPromedioAtencionDias} /></span>
               <span className="contador-etiqueta"> días de atención promedio</span>
+            </div>
+            <div className="tarjeta">
+              <span className="contador-numero"><Numero valor={data.vencidasTotal} /></span>
+              <span className="contador-etiqueta"> con plazo vencido</span>
             </div>
           </section>
 
@@ -113,6 +166,8 @@ export default function ReportesPage() {
             <Barras titulo="Por área" filas={data.porArea.map((a) => ({ nombre: a.area, total: a.total }))} />
           </div>
           <Barras titulo="Trámites pendientes por responsable" filas={data.pendientesPorResponsable.map((r) => ({ nombre: r.responsable, total: r.total }))} />
+          <Barras titulo="Plazo vencido por oficina" filas={data.vencidasPorArea} />
+          <Barras titulo="Plazo vencido por responsable" filas={data.vencidasPorPersona} />
         </div>
       )}
     </>

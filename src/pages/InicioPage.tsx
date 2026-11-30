@@ -4,12 +4,12 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { fecha } from '../format';
 import type { ItemBandeja, Resumen, ResumenMio } from '../types';
-import { Cargando, Encabezado, SemaforoBadge } from '../ui';
+import { Cargando, Encabezado, SemaforoBadge, Numero } from '../ui';
 
 function Contador({ numero, etiqueta, nota, clase, a }: { numero: number; etiqueta: string; nota: string; clase: string; a: string }) {
   return (
     <Link to={a} className={`tarjeta contador-tarjeta ${numero > 0 ? clase : ''}`}>
-      <span className="contador-numero">{numero}</span>
+      <span className="contador-numero"><Numero valor={numero} /></span>
       <span className="contador-etiqueta"> {etiqueta}</span>
       <span className="contador-nota" style={{ display: 'block' }}>
         {nota}
@@ -44,7 +44,7 @@ export default function InicioPage() {
 
       <div className="apilar">
         {mios.isPending ? (
-          <Cargando />
+          <Cargando forma="tarjetas" />
         ) : (
           <section aria-label="Mis pendientes" className="rejilla rejilla-4">
             <Contador numero={m?.porRecibir ?? 0} etiqueta="por recibir" nota="Aún no confirma su recepción" clase="alerta-media" a="/bandeja" />
@@ -56,7 +56,7 @@ export default function InicioPage() {
 
         <section className="tarjeta" aria-labelledby="titulo-proximos">
           <h2 id="titulo-proximos">Próximos a atender</h2>
-          {bandeja.isPending && <Cargando />}
+          {bandeja.isPending && <Cargando forma="tarjetas" />}
           {bandeja.data && bandeja.data.length === 0 && <p className="subtitulo">No tiene documentos pendientes.</p>}
           {bandeja.data && bandeja.data.length > 0 && (
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.75rem' }}>
@@ -85,15 +85,15 @@ export default function InicioPage() {
         {verResumen && resumen.data && (
           <section aria-label={`Resumen del año ${resumen.data.anio}`} className="rejilla rejilla-4">
             <div className="tarjeta">
-              <span className="contador-numero">{resumen.data.total.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={resumen.data.total} /></span>
               <span className="contador-etiqueta"> documentos en {resumen.data.anio}</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{resumen.data.pendientes.toLocaleString('es-PE')}</span>
+              <span className="contador-numero"><Numero valor={resumen.data.pendientes} /></span>
               <span className="contador-etiqueta"> en trámite</span>
             </div>
             <div className="tarjeta">
-              <span className="contador-numero">{resumen.data.tiempoPromedioAtencionDias ?? '—'}</span>
+              <span className="contador-numero"><Numero valor={resumen.data.tiempoPromedioAtencionDias} /></span>
               <span className="contador-etiqueta"> días de atención promedio</span>
               <span className="contador-nota" style={{ display: 'block' }}>
                 Desde que se deriva hasta que se atiende

@@ -3,14 +3,15 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { useAreas, useUsuariosOpciones } from '../catalogos';
-import { AccionesDerivacion, useRefrescarTramites } from '../derivaciones';
+import { AccionesDerivacion, BotonRetirar, ModalDerivar, ModalTexto, useRefrescarTramites } from '../derivaciones';
 import { ACCION_TEXTO, fecha, fechaHora, nombreCompleto, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
 import type { DocumentoDetalle, Prioridad } from '../types';
 import Adjuntos from './detalle/Adjuntos';
 import ModalCircuito from './detalle/ModalCircuito';
-import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, SemaforoBadge } from '../ui';
+import { LineaDeTiempo, SiguientePaso } from './detalle/Seguimiento';
+import { Icono } from '../iconos';
+import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, ModalConfirmar, SemaforoBadge } from '../ui';
 
 function Dato({ titulo, valor, completo }: { titulo: string; valor?: string | null; completo?: boolean }) {
   return (
@@ -18,84 +19,6 @@ function Dato({ titulo, valor, completo }: { titulo: string; valor?: string | nu
       <dt>{titulo}</dt>
       <dd>{valor || '—'}</dd>
     </div>
-  );
-}
-
-function ModalDerivar({ id, onClose }: { id: string; onClose: () => void }) {
-  const toast = useToast();
-  const refrescar = useRefrescarTramites();
-  const usuarios = useUsuariosOpciones();
-  const areas = useAreas();
-  const [aUsuarioId, setUsuario] = useState('');
-  const [aAreaId, setArea] = useState('');
-  const [indicaciones, setIndicaciones] = useState('');
-  const [dispuestoPor, setDispuestoPor] = useState('');
-  const [oficioReferencia, setOficio] = useState('');
-  const [plazoDias, setPlazo] = useState(3);
-  const [error, setError] = useState('');
-
-  const derivar = useMutation({
-    mutationFn: () => api(`/documents/${id}/derive`, { method: 'POST', body: { aUsuarioId: aUsuarioId || undefined, aAreaId: aAreaId || undefined, indicaciones: indicaciones || undefined, dispuestoPor: dispuestoPor || undefined, oficioReferencia: oficioReferencia || undefined, plazoDias } }),
-    onSuccess: () => {
-      toast.ok('Documento derivado');
-      refrescar();
-      onClose();
-    },
-    onError: (e: Error) => setError(e.message),
-  });
-
-  return (
-    <Modal titulo="Derivar documento" onClose={onClose}>
-      <Form onSubmit={() => (aUsuarioId || aAreaId ? derivar.mutate() : setError('Elija a quién se deriva'))} className="apilar">
-        {error && <Alerta>{error}</Alerta>}
-        <Campo etiqueta="Especialista o responsable" ayuda="Elija una persona, un área, o ambas.">
-          {(p) => (
-            <select {...p} autoFocus value={aUsuarioId} onChange={(e) => setUsuario(e.target.value)}>
-              <option value="">Sin persona específica</option>
-              {usuarios.data?.filter((u) => u.rol !== 'CONSULTA').map((u) => (
-                <option key={u.id} value={u.id}>
-                  {nombreCompleto(u)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Campo>
-        <Campo etiqueta="Área">
-          {(p) => (
-            <select {...p} value={aAreaId} onChange={(e) => setArea(e.target.value)}>
-              <option value="">Área de la persona elegida</option>
-              {areas.data?.filter((a) => a.activo).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.codigo} · {a.nombre}
-                </option>
-              ))}
-            </select>
-          )}
-        </Campo>
-        <Campo etiqueta="Plazo para atender (días)" ayuda="Define el semáforo: vence en esa fecha.">
-          {(p) => <input {...p} type="number" min={0} max={60} value={plazoDias} onChange={(e) => setPlazo(Number(e.target.value))} />}
-        </Campo>
-        <div className="form-rejilla">
-          <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
-            {(p) => <input {...p} value={dispuestoPor} onChange={(e) => setDispuestoPor(e.target.value)} />}
-          </Campo>
-          <Campo etiqueta="Oficio de derivación" ayuda="Opcional. Si la derivación se formaliza con un oficio.">
-            {(p) => <input {...p} value={oficioReferencia} onChange={(e) => setOficio(e.target.value)} />}
-          </Campo>
-        </div>
-        <Campo etiqueta="Indicaciones (proveído)">
-          {(p) => <textarea {...p} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: Atender y proyectar respuesta" />}
-        </Campo>
-        <div className="form-acciones">
-          <button type="button" className="btn" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" className="btn btn-primario" disabled={derivar.isPending}>
-            Derivar
-          </button>
-        </div>
-      </Form>
-    </Modal>
   );
 }
 
@@ -137,6 +60,7 @@ function ModalAnular({ id, onClose }: { id: string; onClose: () => void }) {
 function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => void }) {
   const toast = useToast();
   const refrescar = useRefrescarTramites();
+  const numeroFijo = !!(doc.correlativo || doc.numeradoEn);
   const [f, setF] = useState({
     numeroDocumento: doc.numeroDocumento ?? '',
     remitente: doc.remitente ?? '',
@@ -147,6 +71,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
     numeroExpediente: doc.numeroExpediente ?? '',
     proveido: doc.proveido ?? '',
     observacion: doc.observacion ?? '',
+    firmadoPor: doc.firmadoPor ?? '',
     correoContacto: doc.correoContacto ?? '',
     telefonoContacto: doc.telefonoContacto ?? '',
     prioridad: doc.prioridad as Prioridad,
@@ -156,7 +81,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
   const guardar = useMutation({
     mutationFn: () => {
       const { correoContacto, telefonoContacto, ...resto } = f;
-      return api(`/documents/${doc.id}`, { method: 'PATCH', body: doc.origen === 'EXTERNO' ? { ...resto, correoContacto: correoContacto || undefined, telefonoContacto: telefonoContacto || undefined } : resto });
+      return api(`/documents/${doc.id}`, { method: 'PATCH', body: doc.origen === 'EXTERNO' ? { ...resto, correoContacto, telefonoContacto } : resto });
     },
     onSuccess: () => {
       toast.ok('Cambios guardados');
@@ -170,7 +95,9 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
       <Form onSubmit={() => guardar.mutate()} className="apilar">
         {error && <Alerta>{error}</Alerta>}
         <div className="form-rejilla">
-          <Campo etiqueta="N° del documento">{(p) => <input {...p} value={f.numeroDocumento} onChange={(e) => set('numeroDocumento', e.target.value)} />}</Campo>
+          <Campo etiqueta="N° del documento" ayuda={numeroFijo ? 'Ya tiene número asignado: no se modifica. Para corregirlo, anule el documento y registre otro.' : undefined}>
+            {(p) => <input {...p} disabled={numeroFijo} value={f.numeroDocumento} onChange={(e) => set('numeroDocumento', e.target.value)} />}
+          </Campo>
           <Campo etiqueta="Prioridad">
             {(p) => (
               <select {...p} value={f.prioridad} onChange={(e) => set('prioridad', e.target.value)}>
@@ -192,6 +119,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
             </>
           )}
           <Campo etiqueta="Proveído" className="completo">{(p) => <input {...p} value={f.proveido} onChange={(e) => set('proveido', e.target.value)} />}</Campo>
+          <Campo etiqueta="Persona que firma">{(p) => <input {...p} value={f.firmadoPor} onChange={(e) => set('firmadoPor', e.target.value)} />}</Campo>
           <Campo etiqueta="Observación" className="completo">{(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}</Campo>
         </div>
         <p className="sugerencia">Cada cambio queda en el historial con el valor anterior.</p>
@@ -213,7 +141,7 @@ export default function DetalleDocumentoPage() {
   const { tieneRol, puedeGestionar, puedeCerrar, user } = useAuth();
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | null>(null);
+  const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | 'entregar' | 'archivar' | null>(null);
 
   const { data: doc, isPending, error } = useQuery({ queryKey: ['documento', id], queryFn: () => api<DocumentoDetalle>(`/documents/${id}`) });
 
@@ -253,7 +181,10 @@ export default function DetalleDocumentoPage() {
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
   const puedeArchivar = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
-  const puedeMarcarListo = puedeGestionar && doc.estado !== 'ANULADO';
+  const puedeReabrir = puedeCerrar && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
+  const puedeEntregar = puedeGestionar && doc.listoParaRecoger && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
+  // Solo un documento atendido se avisa como listo; quitar la marca siempre está permitido
+  const puedeMarcarListo = puedeGestionar && (doc.listoParaRecoger || doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
   const enTramite = doc.derivaciones.some((d) => ['PENDIENTE', 'RECIBIDA', 'EN_ESPERA'].includes(d.estado));
   const puedeCircuito = puedeCerrar && !cerrado && !enTramite;
   const puedeNumerar = puedeCerrar && doc.pendienteNumeracion && !enTramite;
@@ -270,6 +201,7 @@ export default function DetalleDocumentoPage() {
           <>
             {puedeDerivar && (
               <button type="button" className="btn btn-primario" onClick={() => setModal('derivar')}>
+                <Icono nombre="derivar" tamano={16} />
                 Derivar
               </button>
             )}
@@ -278,42 +210,69 @@ export default function DetalleDocumentoPage() {
                 Firmada: asignar número
               </button>
             )}
-            {puedeCircuito && (
-              <button type="button" className="btn" onClick={() => setModal('circuito')}>
-                Circuito de vistos buenos
-              </button>
-            )}
             {puedeMarcarListo && (
               <button type="button" className="btn" onClick={() => listo.mutate(!doc.listoParaRecoger)} disabled={listo.isPending}>
+                <Icono nombre="listo" tamano={16} />
                 {doc.listoParaRecoger ? 'Quitar "listo para recoger"' : 'Marcar listo para recoger'}
               </button>
             )}
-            {doc.codigoSeguimiento && (
-              <Link className="btn" to={`/documentos/${doc.id}/cargo`}>
-                Cargo de recepción
-              </Link>
-            )}
-            {puedeEditar && (
-              <button type="button" className="btn" onClick={() => setModal('editar')}>
-                Modificar
+            {puedeEntregar && (
+              <button type="button" className="btn btn-primario" onClick={() => setModal('entregar')}>
+                <Icono nombre="entrega" tamano={16} />
+                Registrar entrega
               </button>
             )}
             {puedeArchivar && (
-              <button type="button" className="btn" onClick={() => archivar.mutate()} disabled={archivar.isPending}>
+              <button type="button" className="btn" onClick={() => setModal('archivar')} disabled={archivar.isPending}>
+                <Icono nombre="archivar" tamano={16} />
                 Archivar
               </button>
             )}
-            {puedeAnular && (
-              <button type="button" className="btn btn-peligro" onClick={() => setModal('anular')}>
-                Anular
-              </button>
-            )}
+            <details className="menu-acciones">
+              <summary className="btn">
+                <Icono nombre="mas" tamano={16} />
+                Más acciones
+              </summary>
+              <div className="menu-acciones-lista" onClick={(e) => ((e.currentTarget.parentElement as HTMLDetailsElement).open = false)}>
+                {puedeCircuito && (
+                  <button type="button" className="btn" onClick={() => setModal('circuito')}>
+                    Circuito de vistos buenos
+                  </button>
+                )}
+                {doc.codigoSeguimiento && (
+                  <Link className="btn" to={`/documentos/${doc.id}/cargo`}>
+                    Cargo de recepción
+                  </Link>
+                )}
+                {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA') && (
+                  <Link className="btn" to={`/documentos/nuevo?respondeA=${doc.id}`}>
+                    Crear oficio de respuesta
+                  </Link>
+                )}
+                {puedeEditar && (
+                  <button type="button" className="btn" onClick={() => setModal('editar')}>
+                    Modificar
+                  </button>
+                )}
+                {puedeReabrir && (
+                  <button type="button" className="btn" onClick={() => setModal('reabrir')}>
+                    Reabrir
+                  </button>
+                )}
+                {puedeAnular && (
+                  <button type="button" className="btn btn-peligro" onClick={() => setModal('anular')}>
+                    Anular
+                  </button>
+                )}
+              </div>
+            </details>
           </>
         }
       />
 
       <div className="apilar">
         {doc.estado === 'ANULADO' && <Alerta>Documento anulado. Motivo: {doc.anuladoMotivo}</Alerta>}
+        <SiguientePaso doc={doc} /><LineaDeTiempo doc={doc} />
 
         <section className="tarjeta" aria-labelledby="t-datos">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
@@ -343,12 +302,36 @@ export default function DetalleDocumentoPage() {
             <Dato titulo="Código de seguimiento" valor={doc.codigoSeguimiento} />
             <Dato titulo="Correo de contacto" valor={doc.correoContacto} />
             <Dato titulo="Celular de contacto" valor={doc.telefonoContacto} />
+            <Dato titulo="Persona que firma" valor={doc.firmadoPor} />
             <Dato titulo="Observación" valor={doc.observacion} completo />
+            {doc.entregadoEn && <Dato titulo="Entregado al ciudadano" valor={`${fechaHora(doc.entregadoEn)} · recoge: ${doc.entregadoA ?? '—'}`} completo />}
             {doc.origenImportacion && <Dato titulo="Importado desde Excel" valor={doc.origenImportacion.replaceAll('|', ' · fila ').replace(' · fila ', ' · hoja ')} completo />}
           </dl>
         </section>
 
         <Adjuntos doc={doc} />
+
+        {(doc.respondeA || doc.respuestas.length > 0) && (
+          <section className="tarjeta" aria-labelledby="t-vinc">
+            <h2 id="t-vinc">Oficios vinculados</h2>
+            <ul className="linea">
+              {doc.respondeA && (
+                <li>
+                  <strong>Responde a:</strong>{' '}
+                  <Link to={`/documentos/${doc.respondeA.id}`}>{doc.respondeA.numeroDocumento ?? `N° ${doc.respondeA.numeroRegistro}/${doc.respondeA.anio}`}</Link>
+                  <div className="cuando">{doc.respondeA.asunto}</div>
+                </li>
+              )}
+              {doc.respuestas.map((r) => (
+                <li key={r.id}>
+                  <strong>Respuesta:</strong>{' '}
+                  <Link to={`/documentos/${r.id}`}>{r.numeroDocumento ?? `N° ${r.numeroRegistro}/${r.anio}`}</Link> <EstadoBadge estado={r.estado} />
+                  <div className="cuando">{r.asunto}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="tarjeta" aria-labelledby="t-deriv">
           <h2 id="t-deriv">Derivaciones</h2>
@@ -379,6 +362,7 @@ export default function DetalleDocumentoPage() {
                   {d.oficioReferencia && <div>Oficio de derivación: {d.oficioReferencia}</div>}
                   {d.respuesta && <div>Respuesta: {d.respuesta}</div>}
                   {(d.aUsuario?.id === user?.id || (!d.aUsuario && d.aArea?.id === user?.areaId) || tieneRol('ADMIN', 'DIRECTOR')) && <AccionesDerivacion derivacion={d} compacto />}
+                  {(d.deUsuario.id === user?.id || tieneRol('ADMIN', 'DIRECTOR') || (tieneRol('SECRETARIA') && d.deArea?.id === user?.areaId)) && <BotonRetirar derivacion={d} className="btn btn-chico" />}
                 </article>
               ))}
             </div>
@@ -409,7 +393,38 @@ export default function DetalleDocumentoPage() {
       </div>
 
       {modal === 'derivar' && <ModalDerivar id={doc.id} onClose={() => setModal(null)} />}
+      {modal === 'archivar' && (
+        <ModalConfirmar titulo="Archivar documento" mensaje="El trámite se cierra y pasa al archivo. Podrá reabrirlo después si vuelve a necesitarse. ¿Desea archivarlo?" boton="Sí, archivar" peligro={false} onConfirmar={() => { archivar.mutate(); setModal(null); }} onClose={() => setModal(null)} />
+      )}
       {modal === 'anular' && <ModalAnular id={doc.id} onClose={() => setModal(null)} />}
+      {modal === 'entregar' && (
+        <ModalTexto
+          titulo="Registrar entrega"
+          etiqueta="Nombre de quien recoge el documento"
+          ayuda="Quedará con la fecha y hora de la entrega, en el historial y en el cargo."
+          boton="Registrar entrega"
+          onClose={() => setModal(null)}
+          onEnviar={async (recogidoPor) => {
+            await api(`/documents/${doc.id}/deliver`, { method: 'POST', body: { recogidoPor } });
+            toast.ok('Entrega registrada');
+            refrescar();
+          }}
+        />
+      )}
+      {modal === 'reabrir' && (
+        <ModalTexto
+          titulo="Reabrir documento"
+          etiqueta="Motivo para reabrir"
+          ayuda="El documento vuelve a Registrado para que se derive de nuevo. Queda en el historial."
+          boton="Reabrir"
+          onClose={() => setModal(null)}
+          onEnviar={async (motivo) => {
+            await api(`/documents/${doc.id}/reopen`, { method: 'POST', body: { motivo } });
+            toast.ok('Documento reabierto');
+            refrescar();
+          }}
+        />
+      )}
       {modal === 'editar' && <ModalEditar doc={doc} onClose={() => setModal(null)} />}
       {modal === 'circuito' && <ModalCircuito id={doc.id} onClose={() => setModal(null)} />}
     </>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { abrirArchivo, subirArchivo, api } from '../../api';
 import { useAuth } from '../../auth';
@@ -6,6 +6,7 @@ import { useRefrescarTramites } from '../../derivaciones';
 import { fechaHora, nombreCompleto, tamanoLegible } from '../../format';
 import { useToast } from '../../toast';
 import type { DocumentoDetalle } from '../../types';
+import { ModalConfirmar } from '../../ui';
 
 const MAX_MB = 10;
 
@@ -16,6 +17,7 @@ export default function Adjuntos({ doc }: { doc: DocumentoDetalle }) {
   const refrescar = useRefrescarTramites();
   const input = useRef<HTMLInputElement>(null);
   const puedeSubir = !tieneRol('CONSULTA') && doc.estado !== 'ANULADO';
+  const [aEliminar, setAEliminar] = useState<{ id: string; nombre: string } | null>(null);
 
   const subir = useMutation({
     mutationFn: (archivo: File) => subirArchivo(`/documents/${doc.id}/attachments`, archivo),
@@ -75,7 +77,7 @@ export default function Adjuntos({ doc }: { doc: DocumentoDetalle }) {
                   <button
                     type="button"
                     className="btn btn-chico btn-peligro"
-                    onClick={() => confirm(`¿Eliminar "${a.nombre}"?`) && eliminar.mutate(a.id)}
+                    onClick={() => setAEliminar({ id: a.id, nombre: a.nombre })}
                     aria-label={`Eliminar ${a.nombre}`}
                   >
                     Eliminar
@@ -85,6 +87,18 @@ export default function Adjuntos({ doc }: { doc: DocumentoDetalle }) {
             </li>
           ))}
         </ul>
+      )}
+      {aEliminar && (
+        <ModalConfirmar
+          titulo="Eliminar archivo"
+          mensaje={`¿Eliminar "${aEliminar.nombre}"? No se puede deshacer.`}
+          boton="Sí, eliminar"
+          onConfirmar={() => {
+            eliminar.mutate(aEliminar.id);
+            setAEliminar(null);
+          }}
+          onClose={() => setAEliminar(null)}
+        />
       )}
     </section>
   );

@@ -5,7 +5,7 @@ import { useAreas } from '../../catalogos';
 import { fechaHora, ROL_TEXTO } from '../../format';
 import { useToast } from '../../toast';
 import type { Rol, Usuario } from '../../types';
-import { Alerta, Campo, Cargando, Encabezado, Form, Modal } from '../../ui';
+import { Alerta, Campo, Cargando, Encabezado, Form, Modal, ModalConfirmar } from '../../ui';
 
 function FormUsuario({ usuario, onClose }: { usuario: Usuario | null; onClose: () => void }) {
   const toast = useToast();
@@ -99,10 +99,12 @@ export default function UsuariosPage() {
   const [q, setQ] = useState('');
   const [editando, setEditando] = useState<Usuario | null | 'nuevo'>(null);
   const [temporal, setTemporal] = useState<{ email: string; password: string } | null>(null);
+  const [porRestablecer, setPorRestablecer] = useState<Usuario | null>(null);
   const { data, isPending, error } = useQuery({ queryKey: ['usuarios', q], queryFn: () => api<Usuario[]>('/users', { query: { q } }) });
 
-  async function restablecer(u: Usuario) {
-    if (!confirm(`¿Restablecer la contraseña de ${u.nombres} ${u.apellidos}? Se generará una contraseña temporal.`)) return;
+  const restablecer = (u: Usuario) => setPorRestablecer(u);
+
+  async function hacerRestablecer(u: Usuario) {
     try {
       const r = await api<{ passwordTemporal: string }>(`/users/${u.id}/reset-password`, { method: 'POST' });
       setTemporal({ email: u.email, password: r.passwordTemporal });
@@ -171,6 +173,19 @@ export default function UsuariosPage() {
         </div>
       )}
       {editando && <FormUsuario usuario={editando === 'nuevo' ? null : editando} onClose={() => setEditando(null)} />}
+      {porRestablecer && (
+        <ModalConfirmar
+          titulo="Restablecer contraseña"
+          mensaje={`¿Restablecer la contraseña de ${porRestablecer.nombres} ${porRestablecer.apellidos}? Se generará una contraseña temporal y la actual dejará de servir.`}
+          boton="Sí, restablecer"
+          peligro={false}
+          onConfirmar={() => {
+            hacerRestablecer(porRestablecer);
+            setPorRestablecer(null);
+          }}
+          onClose={() => setPorRestablecer(null)}
+        />
+      )}
       {temporal && (
         <Modal titulo="Contraseña temporal" onClose={() => setTemporal(null)}>
           <div className="apilar">

@@ -47,6 +47,10 @@ export interface Documento {
   fechaDocumento: string | null;
   fechaMesaPartes: string | null;
   numeradoEn: string | null;
+  entregadoEn: string | null;
+  respondeAId: string | null;
+  entregadoA: string | null;
+  correlativo: number | null;
   ubicacionActual?: Ubicacion;
   remitente: string | null;
   destinatario: string | null;
@@ -56,6 +60,7 @@ export interface Documento {
   numeroExpediente: string | null;
   proveido: string | null;
   observacion: string | null;
+  firmadoPor: string | null;
   estado: Estado;
   prioridad: Prioridad;
   anuladoMotivo: string | null;
@@ -68,6 +73,8 @@ export interface Documento {
   tipoDocumento: Pick<TipoDocumento, 'id' | 'codigo' | 'nombre' | 'prefijo'>;
   area: AreaRef;
   responsable: PersonaRef | null;
+  creadoEn: string;
+  actualizadoEn: string;
 }
 
 export interface Derivacion {
@@ -108,8 +115,23 @@ export interface Adjunto {
   subidoPor: { nombres: string; apellidos: string };
 }
 
+/** Oficio vinculado (origen o respuesta), solo con los datos que el usuario puede ver. */
+export interface Vinculo {
+  id: string;
+  anio: number;
+  numeroRegistro: number;
+  numeroDocumento: string | null;
+  asunto: string;
+  origen: Origen;
+  estado: Estado;
+}
+
 export interface DocumentoDetalle extends Documento {
   creadoPor: PersonaRef;
+  /** Documento al que responde este oficio, si lo hay. */
+  respondeA: Vinculo | null;
+  /** Oficios que respondieron a este. */
+  respuestas: Vinculo[];
   adjuntos: Adjunto[];
   ubicacionActual: Ubicacion;
   /** Etiqueta de la carpeta física: oficina y año. */
@@ -145,7 +167,29 @@ export interface Resumen {
   porArea: { area: string; total: number }[];
   porMes: { mes: number; total: number }[];
   pendientesPorResponsable: { responsable: string; total: number }[];
+  /** Derivaciones abiertas con el plazo vencido. */
+  vencidasTotal: number;
+  vencidasPorArea: { nombre: string; total: number }[];
+  vencidasPorPersona: { nombre: string; total: number }[];
   tiempoPromedioAtencionDias: number | null;
+}
+
+export type TipoRemitente = 'INSTITUCION' | 'PERSONA';
+
+export interface Institucion {
+  id: string;
+  tipo: TipoRemitente;
+  nombre: string;
+  codigoModular: string | null;
+  ruc: string | null;
+  dni: string | null;
+  activo: boolean;
+}
+
+export interface Feriado {
+  id: string;
+  fecha: string;
+  descripcion: string;
 }
 
 export interface AuditItem {

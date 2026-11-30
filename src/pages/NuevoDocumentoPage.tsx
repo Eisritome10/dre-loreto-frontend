@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useAreas, useTipos } from '../catalogos';
 import { fecha, hoyLima, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
-import type { Documento, Origen, Prioridad } from '../types';
+import type { Documento, DocumentoDetalle, Institucion, Origen, Prioridad } from '../types';
 import { Alerta, Campo, Encabezado, Form, Modal } from '../ui';
 
 const ORIGENES: { valor: Origen; ayuda: string }[] = [
@@ -28,15 +28,22 @@ export default function NuevoDocumentoPage() {
   const tipos = useTipos();
   const areas = useAreas();
 
+  const [params] = useSearchParams();
+  // Oficio de respuesta: viene de "Crear oficio de respuesta" en el expediente original
+  const respondeA = params.get('respondeA') ?? '';
+  const original = useQuery({ queryKey: ['documento', respondeA], queryFn: () => api<DocumentoDetalle>(`/documents/${respondeA}`), enabled: !!respondeA });
+  const prellenado = useRef(false);
+
   const soloEmitidos = tieneRol('ESPECIALISTA');
   const esMesa = tieneRol('MESA_PARTES');
-  const [origen, setOrigen] = useState<Origen>(soloEmitidos ? 'EMITIDO' : 'EXTERNO');
+  const [origen, setOrigen] = useState<Origen>(soloEmitidos || respondeA ? 'EMITIDO' : 'EXTERNO');
   const [f, setF] = useState({
     tipoDocumentoId: '',
     areaId: '',
     fechaIngreso: hoyLima(),
     numeroDocumento: '',
     remitente: '',
+    institucionId: '',
     destinatario: '',
     asunto: '',
     referencia: '',
@@ -45,6 +52,7 @@ export default function NuevoDocumentoPage() {
     correoContacto: '',
     telefonoContacto: '',
     observacion: '',
+    firmadoPor: '',
     fechaMesaPartes: '',
     derivarAAreaId: '',
     indicaciones: '',
@@ -56,7 +64,34 @@ export default function NuevoDocumentoPage() {
   const [error, setError] = useState('');
   const [duplicado, setDuplicado] = useState<Duplicado | null>(null);
 
+  // Al cargar el original, se propone a quién se responde y la referencia; se hace una sola vez para no pisar lo que escriba
+  useEffect(() => {
+    const o = original.data;
+    if (!o || prellenado.current) return;
+    prellenado.current = true;
+    setF((x) => ({
+      ...x,
+      destinatario: o.remitente ?? o.destinatario ?? '',
+      referencia: o.numeroDocumento ?? `${o.tipoDocumento.nombre} N° ${o.numeroRegistro}/${o.anio}`,
+      asunto: x.asunto || `Respuesta: ${o.asunto}`.slice(0, 500),
+    }));
+  }, [original.data]);
+
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  // Catálogo de remitentes: se busca mientras escribe; si el nombre coincide con uno del catálogo, se usa ese registro
+  const buscarRemitente = f.remitente.trim();
+  const remitentes = useQuery({
+    queryKey: ['instituciones', buscarRemitente],
+    queryFn: () => api<Institucion[]>('/instituciones', { query: { q: buscarRemitente } }),
+    enabled: buscarRemitente.length >= 2 && origen !== 'EMITIDO',
+    placeholderData: keepPreviousData,
+  });
+  const elegido = remitentes.data?.find((i) => i.id === f.institucionId);
+  function escribirRemitente(texto: string) {
+    const coincide = remitentes.data?.find((i) => i.nombre.toLowerCase() === texto.trim().toLowerCase());
+    setF((x) => ({ ...x, remitente: texto, institucionId: coincide?.id ?? '' }));
+  }
   const tipo = tipos.data?.find((t) => t.id === f.tipoDocumentoId);
   const generaNumero = origen === 'EMITIDO' && !!tipo?.generaNumeracion;
   const tiposActivos = tipos.data?.filter((t) => t.activo) ?? [];
@@ -68,6 +103,7 @@ export default function NuevoDocumentoPage() {
         body: {
           origen,
           forzar,
+          ...(respondeA ? { respondeAId: respondeA } : {}),
           ...Object.fromEntries(
             Object.entries(f).filter(
               ([k, v]) =>
@@ -108,9 +144,14 @@ export default function NuevoDocumentoPage() {
 
   return (
     <>
-      <Encabezado titulo="Registrar documento" subtitulo="Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar." />
+      <Encabezado titulo="Registrar documento" subtitulo={matchMedia('(pointer: fine)').matches ? 'Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar.' : 'Los campos con * son obligatorios.'} />
 
       <Form onSubmit={enviar} className="apilar" aria-label="Registro de documento">
+        {original.data && (
+          <Alerta tipo="info">
+            Este oficio responde a {original.data.numeroDocumento ?? `${original.data.tipoDocumento.nombre} N° ${original.data.numeroRegistro}/${original.data.anio}`}. Quedará vinculado a ese expediente.
+          </Alerta>
+        )}
         {error && <Alerta>{error}</Alerta>}
 
         <fieldset className="tarjeta" style={{ margin: 0 }}>
@@ -167,9 +208,30 @@ export default function NuevoDocumentoPage() {
             </Campo>
 
             {origen !== 'EMITIDO' && (
-              <Campo etiqueta="Remitente" obligatorio={origen === 'EXTERNO'} ayuda="Persona o institución educativa" className="completo">
-                {(p) => <input {...p} value={f.remitente} onChange={(e) => set('remitente', e.target.value)} required={origen === 'EXTERNO'} />}
+              <>
+              <Campo
+                etiqueta="Remitente"
+                obligatorio={origen === 'EXTERNO'}
+                ayuda={elegido ? `Del catálogo${elegido.codigoModular ? ` · código modular ${elegido.codigoModular}` : ''}${elegido.ruc ? ` · RUC ${elegido.ruc}` : ''}${elegido.dni ? ` · DNI ${elegido.dni}` : ''}` : 'Escriba para buscar en el catálogo. Si no existe, escriba el nombre completo.'}
+                className="completo"
+              >
+                {(p) => (
+                  <input
+                    {...p}
+                    value={f.remitente}
+                    onChange={(e) => escribirRemitente(e.target.value)}
+                    required={origen === 'EXTERNO'}
+                    list="remitentes-catalogo"
+                    autoComplete="off"
+                  />
+                )}
               </Campo>
+              <datalist id="remitentes-catalogo">
+                {remitentes.data?.map((i) => (
+                  <option key={i.id} value={i.nombre} label={[i.tipo === 'PERSONA' ? 'Persona' : 'Institución', i.codigoModular, i.ruc, i.dni].filter(Boolean).join(' · ')} />
+                ))}
+              </datalist>
+              </>
             )}
             <Campo etiqueta="Destinatario" obligatorio={origen === 'EMITIDO'} className="completo">
               {(p) => <input {...p} value={f.destinatario} onChange={(e) => set('destinatario', e.target.value)} required={origen === 'EMITIDO'} />}
@@ -229,7 +291,7 @@ export default function NuevoDocumentoPage() {
                       </select>
                     )}
                   </Campo>
-                  <Campo etiqueta="Plazo para atender (días)">
+                  <Campo etiqueta="Plazo para atender (días hábiles)">
                     {(p) => <input {...p} type="number" min={0} max={60} value={f.plazoDias} onChange={(e) => set('plazoDias', Number(e.target.value))} />}
                   </Campo>
                   <Campo etiqueta="Dispuesto por (jefatura)" ayuda="Quien dio el proveído, si corresponde.">
@@ -252,6 +314,11 @@ export default function NuevoDocumentoPage() {
                 </select>
               )}
             </Campo>
+            {origen === 'EMITIDO' && (
+              <Campo etiqueta="Persona que firma" ayuda="Quien firma el documento, si corresponde.">
+                {(p) => <input {...p} value={f.firmadoPor} onChange={(e) => set('firmadoPor', e.target.value)} />}
+              </Campo>
+            )}
             <Campo etiqueta="Observación" className="completo">
               {(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}
             </Campo>
