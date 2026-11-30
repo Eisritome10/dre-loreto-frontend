@@ -10,6 +10,7 @@ import type { DocumentoDetalle, Prioridad } from '../types';
 import Adjuntos from './detalle/Adjuntos';
 import ModalCircuito from './detalle/ModalCircuito';
 import { LineaDeTiempo, SiguientePaso } from './detalle/Seguimiento';
+import { Icono } from '../iconos';
 import { Alerta, Campo, Cargando, DerivacionBadge, Encabezado, EstadoBadge, Form, Modal, ModalConfirmar, SemaforoBadge } from '../ui';
 
 function Dato({ titulo, valor, completo }: { titulo: string; valor?: string | null; completo?: boolean }) {
@@ -200,6 +201,7 @@ export default function DetalleDocumentoPage() {
           <>
             {puedeDerivar && (
               <button type="button" className="btn btn-primario" onClick={() => setModal('derivar')}>
+                <Icono nombre="derivar" tamano={16} />
                 Derivar
               </button>
             )}
@@ -210,21 +212,27 @@ export default function DetalleDocumentoPage() {
             )}
             {puedeMarcarListo && (
               <button type="button" className="btn" onClick={() => listo.mutate(!doc.listoParaRecoger)} disabled={listo.isPending}>
+                <Icono nombre="listo" tamano={16} />
                 {doc.listoParaRecoger ? 'Quitar "listo para recoger"' : 'Marcar listo para recoger'}
               </button>
             )}
             {puedeEntregar && (
               <button type="button" className="btn btn-primario" onClick={() => setModal('entregar')}>
+                <Icono nombre="entrega" tamano={16} />
                 Registrar entrega
               </button>
             )}
             {puedeArchivar && (
               <button type="button" className="btn" onClick={() => setModal('archivar')} disabled={archivar.isPending}>
+                <Icono nombre="archivar" tamano={16} />
                 Archivar
               </button>
             )}
             <details className="menu-acciones">
-              <summary className="btn">Más acciones</summary>
+              <summary className="btn">
+                <Icono nombre="mas" tamano={16} />
+                Más acciones
+              </summary>
               <div className="menu-acciones-lista" onClick={(e) => ((e.currentTarget.parentElement as HTMLDetailsElement).open = false)}>
                 {puedeCircuito && (
                   <button type="button" className="btn" onClick={() => setModal('circuito')}>

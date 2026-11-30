@@ -5,6 +5,7 @@ import { api, descargar } from '../api';
 import { useAuth } from '../auth';
 import { useAreas, useTipos } from '../catalogos';
 import { ESTADO_TEXTO, expediente, fecha, nombreCompleto, ORIGEN_TEXTO } from '../format';
+import { Icono } from '../iconos';
 import { useToast } from '../toast';
 import type { Documento, Pagina } from '../types';
 import { Alerta, Campo, Cargando, Encabezado, EstadoBadge, Paginador, Vacio } from '../ui';
@@ -69,7 +70,8 @@ export default function DocumentosPage() {
             </button>
             {!tieneRol('CONSULTA') && (
               <Link to="/documentos/nuevo" className="btn btn-primario">
-                + Registrar documento
+                <Icono nombre="registrar" tamano={16} />
+                Registrar documento
               </Link>
             )}
           </>
