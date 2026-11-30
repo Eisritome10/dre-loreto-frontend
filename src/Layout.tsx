@@ -5,6 +5,7 @@ import { api } from './api';
 import { useA11y, type Tamano, type Tema } from './a11y';
 import { useAuth } from './auth';
 import { ROL_TEXTO } from './format';
+import { Icono } from './iconos';
 import type { ResumenMio } from './types';
 
 function PanelAccesibilidad() {
@@ -119,9 +120,11 @@ export default function Layout() {
         </NavLink>
         <nav className="menu" aria-label="Principal">
           <NavLink to="/" end>
+            <Icono nombre="inicio" />
             Inicio
           </NavLink>
           <NavLink to="/bandeja">
+            <Icono nombre="bandeja" />
             Mi bandeja
             {pendientes > 0 && (
               <span className="contador" aria-label={`${pendientes} pendientes`}>
@@ -130,31 +133,73 @@ export default function Layout() {
             )}
           </NavLink>
           <NavLink to="/documentos" end>
+            <Icono nombre="documentos" />
             Documentos
           </NavLink>
-          {puedeRegistrar && <NavLink to="/documentos/nuevo">Registrar documento</NavLink>}
-          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES') && <NavLink to="/instituciones">Remitentes</NavLink>}
-          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && <NavLink to="/reportes">Reportes</NavLink>}
-          <NavLink to="/ayuda">Ayuda</NavLink>
+          {puedeRegistrar && (
+            <NavLink to="/documentos/nuevo" title="Atajo: Alt + N" aria-keyshortcuts="Alt+N">
+              <Icono nombre="registrar" />
+              Registrar documento
+            </NavLink>
+          )}
+          {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES') && (
+            <>
+              <span className="menu-titulo">Gestión</span>
+              <NavLink to="/instituciones">
+                <Icono nombre="remitentes" />
+                Remitentes
+              </NavLink>
+              {tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && (
+                <NavLink to="/reportes">
+                  <Icono nombre="reportes" />
+                  Reportes
+                </NavLink>
+              )}
+            </>
+          )}
           {tieneRol('ADMIN', 'DIRECTOR') && (
             <>
               <span className="menu-titulo">Administración</span>
               {tieneRol('ADMIN') && (
                 <>
-                  <NavLink to="/admin/usuarios">Usuarios</NavLink>
-                  <NavLink to="/admin/areas">Áreas</NavLink>
-                  <NavLink to="/admin/tipos">Tipos de documento</NavLink>
-                  <NavLink to="/admin/numeracion">Numeración</NavLink>
-                  <NavLink to="/admin/feriados">Feriados</NavLink>
+                  <NavLink to="/admin/usuarios">
+                    <Icono nombre="usuarios" />
+                    Usuarios
+                  </NavLink>
+                  <NavLink to="/admin/areas">
+                    <Icono nombre="areas" />
+                    Áreas
+                  </NavLink>
+                  <NavLink to="/admin/tipos">
+                    <Icono nombre="tipos" />
+                    Tipos de documento
+                  </NavLink>
+                  <NavLink to="/admin/numeracion">
+                    <Icono nombre="numeracion" />
+                    Numeración
+                  </NavLink>
+                  <NavLink to="/admin/feriados">
+                    <Icono nombre="feriados" />
+                    Feriados
+                  </NavLink>
                 </>
               )}
-              <NavLink to="/admin/auditoria">Auditoría</NavLink>
+              <NavLink to="/admin/auditoria">
+                <Icono nombre="auditoria" />
+                Auditoría
+              </NavLink>
             </>
           )}
-          <span className="menu-titulo">Ciudadanía</span>
-          <a href="/consulta" target="_blank" rel="noreferrer">
-            Consulta pública <span className="solo-lectores">(se abre en otra pestaña)</span>
-          </a>
+          <div className="menu-pie">
+            <NavLink to="/ayuda">
+              <Icono nombre="ayuda" />
+              Ayuda
+            </NavLink>
+            <a href="/consulta" target="_blank" rel="noreferrer">
+              <Icono nombre="consulta" />
+              Consulta pública <span className="solo-lectores">(se abre en otra pestaña)</span>
+            </a>
+          </div>
         </nav>
       </aside>
 

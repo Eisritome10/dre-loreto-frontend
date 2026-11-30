@@ -150,7 +150,7 @@ p { margin: 0; }
 .menu { display: flex; flex-direction: column; gap: 0.15rem; }
 .menu-titulo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.9rem 0.6rem 0.3rem; font-weight: 700; }
 .menu a {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem;
   padding: 0.6rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; border-left: 4px solid transparent;
 }
 .menu a:hover { background: var(--surface-2); }
@@ -399,3 +399,16 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
 .menu-acciones-lista { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 30; display: grid; gap: 0.35rem; min-width: 15rem; padding: 0.5rem; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .menu-acciones-lista .btn { width: 100%; justify-content: flex-start; }
 .menu-acciones-lista .btn-peligro { margin-top: 0.25rem; }
+
+/* Menú agrupado: iconos a la izquierda, contador a la derecha y la ayuda al pie del menú */
+.icono { flex: none; opacity: 0.85; }
+.menu a[aria-current='page'] .icono { opacity: 1; color: var(--brand); }
+.menu a .contador { margin-left: auto; }
+.menu { flex: 1; }
+.menu-pie { margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--border); display: grid; gap: 0.15rem; }
+.atajo { margin-left: auto; font: inherit; font-size: 0.72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.05rem 0.35rem; }
+@media (pointer: coarse) { .atajo { display: none; } }
+@media (max-width: 62rem) {
+  .menu-pie { display: contents; }
+  .atajo { display: none; }
+}
