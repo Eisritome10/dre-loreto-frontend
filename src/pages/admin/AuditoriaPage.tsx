@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../api';
-import { ACCION_TEXTO, fechaHora, nombreCompleto } from '../../format';
+import { accionAuditoria, detalleAuditoria, ENTIDAD_TEXTO, fechaHora, nombreCompleto } from '../../format';
 import type { AuditItem, Pagina } from '../../types';
 import { Alerta, Campo, Cargando, Encabezado, Paginador } from '../../ui';
 
@@ -26,6 +27,9 @@ export default function AuditoriaPage() {
               <option value="Usuario">Usuarios</option>
               <option value="Area">Áreas</option>
               <option value="TipoDocumento">Tipos de documento</option>
+              <option value="Feriado">Feriados</option>
+              <option value="Institucion">Remitentes</option>
+              <option value="Correlativo">Numeración</option>
             </select>
           )}
         </Campo>
@@ -48,15 +52,22 @@ export default function AuditoriaPage() {
               <tbody>
                 {data.items.map((a) => (
                   <tr key={a.id}>
-                    <td>{fechaHora(a.fecha)}</td>
-                    <td>
+                    <td data-label="Fecha">{fechaHora(a.fecha)}</td>
+                    <td data-label="Persona">
                       {a.usuario ? nombreCompleto(a.usuario) : 'Sistema'}
                       {a.usuario && <small>{a.usuario.email}</small>}
                     </td>
-                    <td>{ACCION_TEXTO[a.accion] ?? a.accion}</td>
+                    <td data-label="Acción">
+                      {accionAuditoria(a.accion, a.entidad)}
+                      {detalleAuditoria(a.detalle) && <small>{detalleAuditoria(a.detalle)}</small>}
+                    </td>
                     <td>
-                      {a.entidad}
-                      {a.entidad === 'Documento' ? <small>{a.entidadId}</small> : null}
+                      {ENTIDAD_TEXTO[a.entidad] ?? a.entidad}
+                      {a.entidad === 'Documento' ? (
+                        <small>
+                          <Link to={`/documentos/${a.entidadId}`}>Ver documento</Link>
+                        </small>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

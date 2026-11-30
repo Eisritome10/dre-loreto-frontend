@@ -88,4 +88,50 @@ export const ACCION_TEXTO: Record<string, string> = {
   ACTUALIZAR: 'Actualizó un registro',
   CAMBIO_PASSWORD: 'Cambió su contraseña',
   RESTABLECER_PASSWORD: 'Restableció una contraseña',
+  ENTREGAR: 'Registró la entrega al ciudadano',
+  REABRIR: 'Reabrió el documento',
+  RETIRAR: 'Retiró una derivación',
+  AJUSTAR_NUMERACION: 'Ajustó el número de una serie',
 };
+
+/** Qué se creó, cambió o eliminó, según la entidad. */
+const OBJETO_AUDITORIA: Record<string, string> = {
+  Area: 'un área',
+  TipoDocumento: 'un tipo de documento',
+  Usuario: 'un usuario',
+  Feriado: 'un feriado',
+  Institucion: 'un remitente',
+  Correlativo: 'una serie de numeración',
+  Documento: 'un documento',
+};
+const VERBO_AUDITORIA: Record<string, string> = { CREAR: 'Creó', ACTUALIZAR: 'Actualizó', ELIMINAR: 'Eliminó' };
+
+/** Texto de la acción para la auditoría: "Creó un área", "Registró la entrega al ciudadano"… */
+export function accionAuditoria(accion: string, entidad: string): string {
+  const verbo = VERBO_AUDITORIA[accion];
+  if (verbo) return `${verbo} ${OBJETO_AUDITORIA[entidad] ?? 'un registro'}`;
+  return ACCION_TEXTO[accion] ?? accion;
+}
+
+export const ENTIDAD_TEXTO: Record<string, string> = {
+  Documento: 'Documento',
+  Usuario: 'Usuario',
+  Area: 'Área',
+  TipoDocumento: 'Tipo de documento',
+  Feriado: 'Feriado',
+  Institucion: 'Remitente',
+  Correlativo: 'Numeración',
+};
+
+/** Datos útiles del detalle guardado (nombre, motivo…), en una línea corta. */
+export function detalleAuditoria(detalle: Record<string, unknown> | null): string {
+  if (!detalle) return '';
+  const claves: [string, string][] = [['nombre', ''], ['descripcion', ''], ['codigo', 'Código '], ['email', ''], ['clave', 'Serie '], ['motivo', 'Motivo: '], ['recogidoPor', 'Recogió: '], ['respuesta', 'Respuesta: '], ['fecha', '']];
+  const partes: string[] = [];
+  for (const [k, prefijo] of claves) {
+    const v = detalle[k];
+    if ((typeof v === 'string' || typeof v === 'number') && String(v).trim()) partes.push(`${prefijo}${String(v).slice(0, 90)}`);
+    if (partes.length === 2) break;
+  }
+  return partes.join(' · ');
+}
