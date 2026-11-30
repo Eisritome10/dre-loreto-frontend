@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api';
 import { useToast } from '../../toast';
-import { Alerta, Cargando, Encabezado } from '../../ui';
+import { Alerta, Cargando, Encabezado, ModalConfirmar } from '../../ui';
 
 interface Serie {
   clave: string;
@@ -16,6 +16,7 @@ function FilaSerie({ serie }: { serie: Serie }) {
   const [valor, setValor] = useState(String(serie.ultimo));
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [pedir, setPedir] = useState('');
 
   async function guardar(confirmarBajada: boolean) {
     setError('');
@@ -27,7 +28,7 @@ function FilaSerie({ serie }: { serie: Serie }) {
     } catch (e) {
       // Bajar el número pide confirmación explícita (puede repetir números ya asignados)
       if (e instanceof ApiError && e.status === 400 && !confirmarBajada && /confirme/i.test(e.message)) {
-        if (window.confirm(`${e.message}\n\n¿Desea continuar?`)) return guardar(true);
+        setPedir(e.message);
       } else {
         setError(e instanceof Error ? e.message : 'No se pudo guardar');
       }
@@ -59,6 +60,18 @@ function FilaSerie({ serie }: { serie: Serie }) {
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
         {error && <Alerta>{error}</Alerta>}
+        {pedir && (
+          <ModalConfirmar
+            titulo="Bajar el número de la serie"
+            mensaje={`${pedir} ¿Desea continuar?`}
+            boton="Sí, cambiar el número"
+            onConfirmar={() => {
+              setPedir('');
+              guardar(true);
+            }}
+            onClose={() => setPedir('')}
+          />
+        )}
       </td>
     </tr>
   );
