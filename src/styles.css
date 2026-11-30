@@ -445,3 +445,7 @@ dialog.modal[open]::backdrop { animation: fundido 200ms ease-out; }
   .barra { flex-wrap: nowrap; }
   .barra-usuario { flex-wrap: nowrap; gap: 0.5rem; }
 }
+
+/* Barra de selección de la lista: borde completo y fondo tenue, sin franja lateral */
+.barra-seleccion { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.9rem; margin-bottom: 0.75rem; border: 1.5px solid var(--info); background: var(--info-soft); border-radius: var(--radius); }
+.tabla-caja input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--brand); }

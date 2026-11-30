@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, descargar } from '../api';
 import { useAuth } from '../auth';
+import { ModalDerivar } from '../derivaciones';
 import { useAreas, useTipos } from '../catalogos';
 import { ESTADO_TEXTO, expediente, fecha, nombreCompleto, ORIGEN_TEXTO } from '../format';
 import { Icono } from '../iconos';
@@ -13,12 +14,15 @@ import { Alerta, Campo, Cargando, Encabezado, EstadoBadge, Paginador, Vacio } fr
 const FILTROS = ['q', 'estado', 'origen', 'tipoDocumentoId', 'areaId', 'anio', 'desde', 'hasta'] as const;
 
 export default function DocumentosPage() {
-  const { tieneRol } = useAuth();
+  const { tieneRol, puedeGestionar } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const tipos = useTipos();
   const areas = useAreas();
   const verAreas = tieneRol('ADMIN', 'DIRECTOR');
+  // Selección para derivar varios documentos a la vez (solo los recién registrados)
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [derivando, setDerivando] = useState(false);
 
   const filtros = Object.fromEntries(FILTROS.map((f) => [f, params.get(f) ?? '']));
   const page = Number(params.get('page') ?? 1);
@@ -46,6 +50,27 @@ export default function DocumentosPage() {
     queryFn: () => api<Pagina<Documento>>('/documents', { query: consulta }),
     placeholderData: keepPreviousData,
   });
+
+  const elegibles = data?.items.filter((d) => d.estado === 'REGISTRADO') ?? [];
+  const todosMarcados = elegibles.length > 0 && elegibles.every((d) => seleccion.has(d.id));
+  function alternar(id: string) {
+    setSeleccion((x) => {
+      const n = new Set(x);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+  function marcarTodos() {
+    setSeleccion((x) => {
+      const n = new Set(x);
+      for (const d of elegibles) {
+        if (todosMarcados) n.delete(d.id);
+        else n.add(d.id);
+      }
+      return n;
+    });
+  }
 
   async function exportar() {
     try {
@@ -150,6 +175,22 @@ export default function DocumentosPage() {
         </div>
       </div>
 
+      {puedeGestionar && seleccion.size > 0 && (
+        <div className="barra-seleccion" role="region" aria-label="Documentos seleccionados">
+          <span>
+            <strong>{seleccion.size}</strong> {seleccion.size === 1 ? 'documento seleccionado' : 'documentos seleccionados'}
+          </span>
+          <span className="fila-botones">
+            <button type="button" className="btn" onClick={() => setSeleccion(new Set())}>
+              Quitar selección
+            </button>
+            <button type="button" className="btn btn-primario" onClick={() => setDerivando(true)}>
+              <Icono nombre="derivar" tamano={16} />
+              Derivar seleccionados
+            </button>
+          </span>
+        </div>
+      )}
       {error && <Alerta>{error.message}</Alerta>}
       {isPending && <Cargando forma="tabla" />}
       {data && (
@@ -186,6 +227,11 @@ export default function DocumentosPage() {
                 <caption className="solo-lectores">Lista de documentos</caption>
                 <thead>
                   <tr>
+                    {puedeGestionar && (
+                      <th scope="col">
+                        <input type="checkbox" aria-label="Seleccionar todos los recién registrados de esta página" checked={todosMarcados} disabled={elegibles.length === 0} onChange={marcarTodos} />
+                      </th>
+                    )}
                     <th scope="col">N°</th>
                     <th scope="col">Ingreso</th>
                     <th scope="col">Documento</th>
@@ -198,6 +244,13 @@ export default function DocumentosPage() {
                 <tbody>
                   {data.items.map((d) => (
                     <tr key={d.id}>
+                      {puedeGestionar && (
+                        <td data-label="Seleccionar">
+                          {d.estado === 'REGISTRADO' ? (
+                            <input type="checkbox" aria-label={`Seleccionar ${d.numeroDocumento ?? `documento ${d.numeroRegistro}`}`} checked={seleccion.has(d.id)} onChange={() => alternar(d.id)} />
+                          ) : null}
+                        </td>
+                      )}
                       <td className="num" data-label="N°">
                         {d.numeroRegistro}
                         <small>{d.area.codigo}</small>
@@ -238,6 +291,7 @@ export default function DocumentosPage() {
           <Paginador page={data.page} limit={data.limit} total={data.total} onPage={(p) => cambiar({ page: String(p) })} />
         </div>
       )}
+      {derivando && <ModalDerivar ids={[...seleccion]} onClose={() => setDerivando(false)} onListo={() => setSeleccion(new Set())} />}
     </>
   );
 }

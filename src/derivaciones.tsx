@@ -104,7 +104,8 @@ export function ModalTexto({
  * Derivar a una persona, a una oficina o a ambas. Al elegir oficina solo se listan las personas de esa oficina;
  * si no se elige oficina, cada persona muestra la oficina a la que pertenece.
  */
-export function ModalDerivar({ id, onClose }: { id: string; onClose: () => void }) {
+export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?: string[]; onClose: () => void; onListo?: () => void }) {
+  const objetivos = ids ?? (id ? [id] : []);
   const toast = useToast();
   const refrescar = useRefrescarTramites();
   const usuarios = useUsuariosOpciones();
@@ -121,20 +122,30 @@ export function ModalDerivar({ id, onClose }: { id: string; onClose: () => void 
   const personas = (usuarios.data ?? []).filter((u) => u.rol !== 'CONSULTA' && (!aAreaId || u.areaId === aAreaId));
 
   const derivar = useMutation({
-    mutationFn: () =>
-      api(`/documents/${id}/derive`, {
-        method: 'POST',
-        body: {
-          aUsuarioId: aUsuarioId || undefined,
-          aAreaId: aAreaId || undefined,
-          indicaciones: indicaciones || undefined,
-          dispuestoPor: dispuestoPor || undefined,
-          oficioReferencia: oficioReferencia || undefined,
-          plazoDias,
-        },
-      }),
+    mutationFn: async () => {
+      const cuerpo = {
+        aUsuarioId: aUsuarioId || undefined,
+        aAreaId: aAreaId || undefined,
+        indicaciones: indicaciones || undefined,
+        dispuestoPor: dispuestoPor || undefined,
+        oficioReferencia: oficioReferencia || undefined,
+        plazoDias,
+      };
+      // Uno por uno: si alguno falla, se avisa cuántos alcanzaron a derivarse
+      let hechos = 0;
+      for (const destino of objetivos) {
+        try {
+          await api(`/documents/${destino}/derive`, { method: 'POST', body: cuerpo });
+          hechos++;
+        } catch (e) {
+          const motivo = e instanceof Error ? e.message : 'No se pudo derivar';
+          throw new Error(objetivos.length > 1 ? `Se derivaron ${hechos} de ${objetivos.length}. ${motivo}` : motivo);
+        }
+      }
+    },
     onSuccess: () => {
-      toast.ok('Documento derivado');
+      toast.ok(objetivos.length > 1 ? `${objetivos.length} documentos derivados` : 'Documento derivado');
+      onListo?.();
       refrescar();
       onClose();
     },
@@ -149,7 +160,7 @@ export function ModalDerivar({ id, onClose }: { id: string; onClose: () => void 
   }
 
   return (
-    <Modal titulo="Derivar documento" onClose={onClose}>
+    <Modal titulo={objetivos.length > 1 ? `Derivar ${objetivos.length} documentos` : 'Derivar documento'} onClose={onClose}>
       <Form onSubmit={() => (aUsuarioId || aAreaId ? derivar.mutate() : setError('Elija a quién se deriva'))} className="apilar">
         {error && <Alerta>{error}</Alerta>}
         <Campo etiqueta="Área" ayuda="Elija primero la oficina para ver solo a sus personas.">

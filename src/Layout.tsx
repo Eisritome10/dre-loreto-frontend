@@ -59,7 +59,7 @@ function PanelAccesibilidad() {
             Tono al guardar o al ocurrir un error
           </label>
           <p className="sugerencia">
-            Atajos: <kbd>/</kbd> busca, <kbd>Alt</kbd>+<kbd>N</kbd> registra un documento, <kbd>Enter</kbd> pasa al siguiente campo, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> guarda.
+            Atajos: <kbd>/</kbd> busca, <kbd>Alt</kbd>+<kbd>N</kbd> registra un documento, <kbd>Alt</kbd>+<kbd>B</kbd> abre la bandeja, <kbd>Alt</kbd>+<kbd>D</kbd> los documentos, <kbd>Enter</kbd> pasa al siguiente campo, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> guarda.
           </p>
         </div>
       )}
@@ -97,6 +97,14 @@ export default function Layout() {
         e.preventDefault();
         navigate('/documentos/nuevo');
       }
+      if (e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        navigate('/bandeja');
+      }
+      if (e.altKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        navigate('/documentos');
+      }
     };
     document.addEventListener('keydown', atajo);
     return () => document.removeEventListener('keydown', atajo);
@@ -124,7 +132,7 @@ export default function Layout() {
             <Icono nombre="inicio" />
             Inicio
           </NavLink>
-          <NavLink to="/bandeja">
+          <NavLink to="/bandeja" title="Atajo: Alt + B" aria-keyshortcuts="Alt+B">
             <Icono nombre="bandeja" />
             Mi bandeja
             {pendientes > 0 && (
@@ -133,7 +141,7 @@ export default function Layout() {
               </span>
             )}
           </NavLink>
-          <NavLink to="/documentos" end>
+          <NavLink to="/documentos" end title="Atajo: Alt + D" aria-keyshortcuts="Alt+D">
             <Icono nombre="documentos" />
             Documentos
           </NavLink>

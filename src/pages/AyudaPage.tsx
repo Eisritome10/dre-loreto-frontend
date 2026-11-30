@@ -41,6 +41,7 @@ const PANTALLAS: { titulo: string; texto: string }[] = [
   { titulo: 'Registrar documento', texto: 'Elija el origen. Para un remitente, escriba su nombre: si está en el catálogo, aparece como sugerencia.' },
   { titulo: 'Ficha del documento', texto: 'Muestra los datos, la siguiente acción sugerida, la línea de tiempo y las derivaciones. Las acciones disponibles dependen de su perfil.' },
   { titulo: 'Reportes', texto: 'Cifras por año, por rango de fechas y por oficina. Los plazos vencidos se cuentan en días hábiles.' },
+  { titulo: 'Atajos de teclado', texto: '/ busca; Alt+N registra un documento; Alt+B abre la bandeja; Alt+D abre los documentos; Ctrl+Enter guarda un formulario. En la lista de documentos puede marcar varios recién registrados y derivarlos a la vez.' },
   { titulo: 'Plazos', texto: 'Se cuentan en días hábiles: no cuentan sábados, domingos ni los feriados registrados.' },
 ];
 
