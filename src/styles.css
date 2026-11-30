@@ -412,3 +412,19 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
   .menu-pie { display: contents; }
   .atajo { display: none; }
 }
+
+/* Esqueletos de carga: la forma de lo que viene; solo cambia la opacidad, así no cuesta y se apaga con "reducir movimiento" */
+.esqueleto { display: grid; gap: 0.6rem; }
+.esqueleto-tarjetas { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+.esq-pieza { border-radius: 8px; background: var(--surface); border: 1.5px solid var(--border); animation: esq-pulso 1.3s ease-in-out infinite alternate; }
+.esqueleto-lineas .esq-pieza { height: 1rem; border: 0; background: var(--border); }
+.esqueleto-lineas .esq-pieza:nth-child(2) { width: 80%; }
+.esqueleto-lineas .esq-pieza:nth-child(3) { width: 55%; }
+.esqueleto-tabla .esq-pieza { height: 3.4rem; }
+.esqueleto-tarjetas .esq-pieza { height: 5.5rem; }
+@keyframes esq-pulso { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* Estado vacío con icono y acción */
+.vacio { display: grid; justify-items: center; gap: 0.35rem; text-align: center; }
+.vacio-icono { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--surface-2); border: 1.5px solid var(--border); color: var(--muted); margin-bottom: 0.25rem; }
+.vacio-accion { margin-top: 0.6rem; }

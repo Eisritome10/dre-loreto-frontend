@@ -123,7 +123,7 @@ export default function ReportesPage() {
         )}
       </div>
 
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tarjetas" />}
       {error && <Alerta>{error.message}</Alerta>}
       {data && (
         <div className="apilar">

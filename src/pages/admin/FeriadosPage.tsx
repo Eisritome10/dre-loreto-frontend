@@ -61,7 +61,7 @@ export default function FeriadosPage() {
         </Form>
       </section>
 
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tabla" />}
       {error && <Alerta>{error.message}</Alerta>}
       {data && data.length === 0 && (
         <div className="tarjeta">

@@ -89,7 +89,7 @@ export default function InstitucionesPage() {
         </Campo>
       </div>
 
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tabla" />}
       {errorLista && <Alerta>{errorLista.message}</Alerta>}
       {data && data.length === 0 && (
         <div className="tarjeta">

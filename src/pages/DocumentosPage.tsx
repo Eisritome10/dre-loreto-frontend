@@ -149,12 +149,31 @@ export default function DocumentosPage() {
       </div>
 
       {error && <Alerta>{error.message}</Alerta>}
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tabla" />}
       {data && (
         <div style={{ opacity: isFetching ? 0.6 : 1 }} aria-busy={isFetching}>
           {data.items.length === 0 ? (
             <div className="tarjeta">
-              <Vacio>
+              <Vacio
+                accion={
+                  hayFiltros ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setQ('');
+                        setParams({}, { replace: true });
+                      }}
+                    >
+                      Limpiar filtros
+                    </button>
+                  ) : !tieneRol('CONSULTA') ? (
+                    <Link to="/documentos/nuevo" className="btn btn-primario">
+                      Registrar documento
+                    </Link>
+                  ) : undefined
+                }
+              >
                 <strong>No hay documentos con esos datos.</strong>
                 <p>Pruebe con menos filtros o revise la escritura.</p>
               </Vacio>

@@ -12,11 +12,11 @@ export default function BandejaPage() {
   return (
     <>
       <Encabezado titulo="Mi bandeja" subtitulo="Documentos que le derivaron y siguen pendientes. Los más urgentes aparecen primero." />
-      {isPending && <Cargando />}
+      {isPending && <Cargando forma="tabla" />}
       {error && <Alerta>{error.message}</Alerta>}
       {data && data.length === 0 && (
         <div className="tarjeta">
-          <Vacio>
+          <Vacio accion={<Link className="btn" to="/documentos">Ver todos los documentos</Link>}>
             <strong>No tiene documentos pendientes.</strong>
             <p>Cuando le deriven uno, aparecerá aquí.</p>
           </Vacio>

@@ -44,7 +44,7 @@ export default function InicioPage() {
 
       <div className="apilar">
         {mios.isPending ? (
-          <Cargando />
+          <Cargando forma="tarjetas" />
         ) : (
           <section aria-label="Mis pendientes" className="rejilla rejilla-4">
             <Contador numero={m?.porRecibir ?? 0} etiqueta="por recibir" nota="Aún no confirma su recepción" clase="alerta-media" a="/bandeja" />
@@ -56,7 +56,7 @@ export default function InicioPage() {
 
         <section className="tarjeta" aria-labelledby="titulo-proximos">
           <h2 id="titulo-proximos">Próximos a atender</h2>
-          {bandeja.isPending && <Cargando />}
+          {bandeja.isPending && <Cargando forma="tarjetas" />}
           {bandeja.data && bandeja.data.length === 0 && <p className="subtitulo">No tiene documentos pendientes.</p>}
           {bandeja.data && bandeja.data.length > 0 && (
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.75rem' }}>

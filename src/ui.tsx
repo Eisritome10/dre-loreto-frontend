@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Icono } from './iconos';
 import { ESTADO_DERIVACION_TEXTO, ESTADO_TEXTO, SEMAFORO_TEXTO } from './format';
 import type { Estado, EstadoDerivacion, Semaforo } from './types';
 
@@ -225,16 +226,33 @@ export function Alerta({ tipo = 'error', children }: { tipo?: 'error' | 'info' |
   );
 }
 
-export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
+/**
+ * Carga con esqueleto: muestra la forma de lo que va a llegar (filas de tabla o tarjetas) en lugar de un texto suelto.
+ * El texto sigue disponible para lectores de pantalla.
+ */
+export function Cargando({ texto = 'Cargando…', forma = 'lineas' }: { texto?: string; forma?: 'lineas' | 'tabla' | 'tarjetas' }) {
+  const piezas = forma === 'tarjetas' ? 4 : forma === 'tabla' ? 6 : 3;
   return (
-    <div className="cargando" role="status">
-      <span className="spinner" aria-hidden="true" /> {texto}
+    <div className={`esqueleto esqueleto-${forma}`} role="status" aria-live="polite">
+      <span className="solo-lectores">{texto}</span>
+      {Array.from({ length: piezas }, (_, i) => (
+        <div key={i} className="esq-pieza" aria-hidden="true" style={{ animationDelay: `${i * 90}ms` }} />
+      ))}
     </div>
   );
 }
 
-export function Vacio({ children }: { children: ReactNode }) {
-  return <div className="vacio">{children}</div>;
+/** Estado vacío: un icono, el mensaje y, si conviene, la acción que lleva a lo siguiente. */
+export function Vacio({ children, accion }: { children: ReactNode; accion?: ReactNode }) {
+  return (
+    <div className="vacio">
+      <span className="vacio-icono" aria-hidden="true">
+        <Icono nombre="vacio" tamano={26} />
+      </span>
+      {children}
+      {accion && <div className="vacio-accion">{accion}</div>}
+    </div>
+  );
 }
 
 export function Encabezado({ titulo, subtitulo, acciones }: { titulo: string; subtitulo?: string; acciones?: ReactNode }) {
