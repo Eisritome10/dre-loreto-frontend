@@ -208,34 +208,9 @@ export default function DetalleDocumentoPage() {
                 Firmada: asignar número
               </button>
             )}
-            {puedeCircuito && (
-              <button type="button" className="btn" onClick={() => setModal('circuito')}>
-                Circuito de vistos buenos
-              </button>
-            )}
             {puedeMarcarListo && (
               <button type="button" className="btn" onClick={() => listo.mutate(!doc.listoParaRecoger)} disabled={listo.isPending}>
                 {doc.listoParaRecoger ? 'Quitar "listo para recoger"' : 'Marcar listo para recoger'}
-              </button>
-            )}
-            {doc.codigoSeguimiento && (
-              <Link className="btn" to={`/documentos/${doc.id}/cargo`}>
-                Cargo de recepción
-              </Link>
-            )}
-            {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA') && (
-              <Link className="btn" to={`/documentos/nuevo?respondeA=${doc.id}`}>
-                Crear oficio de respuesta
-              </Link>
-            )}
-            {puedeEditar && (
-              <button type="button" className="btn" onClick={() => setModal('editar')}>
-                Modificar
-              </button>
-            )}
-            {puedeArchivar && (
-              <button type="button" className="btn" onClick={() => setModal('archivar')} disabled={archivar.isPending}>
-                Archivar
               </button>
             )}
             {puedeEntregar && (
@@ -243,16 +218,46 @@ export default function DetalleDocumentoPage() {
                 Registrar entrega
               </button>
             )}
-            {puedeReabrir && (
-              <button type="button" className="btn" onClick={() => setModal('reabrir')}>
-                Reabrir
+            {puedeArchivar && (
+              <button type="button" className="btn" onClick={() => setModal('archivar')} disabled={archivar.isPending}>
+                Archivar
               </button>
             )}
-            {puedeAnular && (
-              <button type="button" className="btn btn-peligro" onClick={() => setModal('anular')}>
-                Anular
-              </button>
-            )}
+            <details className="menu-acciones">
+              <summary className="btn">Más acciones</summary>
+              <div className="menu-acciones-lista" onClick={(e) => ((e.currentTarget.parentElement as HTMLDetailsElement).open = false)}>
+                {puedeCircuito && (
+                  <button type="button" className="btn" onClick={() => setModal('circuito')}>
+                    Circuito de vistos buenos
+                  </button>
+                )}
+                {doc.codigoSeguimiento && (
+                  <Link className="btn" to={`/documentos/${doc.id}/cargo`}>
+                    Cargo de recepción
+                  </Link>
+                )}
+                {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA') && (
+                  <Link className="btn" to={`/documentos/nuevo?respondeA=${doc.id}`}>
+                    Crear oficio de respuesta
+                  </Link>
+                )}
+                {puedeEditar && (
+                  <button type="button" className="btn" onClick={() => setModal('editar')}>
+                    Modificar
+                  </button>
+                )}
+                {puedeReabrir && (
+                  <button type="button" className="btn" onClick={() => setModal('reabrir')}>
+                    Reabrir
+                  </button>
+                )}
+                {puedeAnular && (
+                  <button type="button" className="btn btn-peligro" onClick={() => setModal('anular')}>
+                    Anular
+                  </button>
+                )}
+              </div>
+            </details>
           </>
         }
       />

@@ -372,3 +372,12 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
 /* Ayuda por perfil */
 .ayuda-lista { display: grid; gap: 0.9rem; margin: 0; }
 .ayuda-lista dd { margin: 0.2rem 0 0; color: var(--muted); }
+
+/* Menú "Más acciones" de la ficha: un desplegable sin JavaScript */
+.menu-acciones { position: relative; }
+.menu-acciones > summary { list-style: none; }
+.menu-acciones > summary::-webkit-details-marker { display: none; }
+.menu-acciones[open] > summary { background: var(--surface-2); border-color: var(--muted); }
+.menu-acciones-lista { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 30; display: grid; gap: 0.35rem; min-width: 15rem; padding: 0.5rem; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.menu-acciones-lista .btn { width: 100%; justify-content: flex-start; }
+.menu-acciones-lista .btn-peligro { margin-top: 0.25rem; }
