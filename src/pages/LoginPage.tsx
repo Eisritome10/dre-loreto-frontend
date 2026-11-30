@@ -31,10 +31,6 @@ export default function LoginPage() {
     <div className="acceso">
       <PanelAccesibilidadFlotante />
       <main className="acceso-caja">
-        <figure className="acceso-sede">
-          <img src="/sede-drel.webp" alt="Fachada de la Dirección Regional de Educación de Loreto, en Iquitos" />
-          <figcaption>Sede de la Dirección Regional de Educación de Loreto</figcaption>
-        </figure>
         <div className="acceso-logo">
           <img src="/logo-drel.jpeg" alt="Escudo de la Dirección Regional de Educación de Loreto" />
           <h1>Trámite Documentario</h1>

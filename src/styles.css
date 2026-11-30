@@ -322,12 +322,25 @@ dialog.modal::backdrop { background: rgb(0 0 0 / 0.55); }
 .mes-barra { width: 100%; background: var(--brand); border-radius: 6px 6px 0 0; min-height: 2px; }
 
 /* ───────────── Acceso ───────────── */
-.acceso { min-height: 100vh; display: grid; place-items: center; padding: 1rem; background: var(--bg); }
+.acceso { min-height: 100vh; display: grid; place-items: center; padding: 1rem; background: transparent; }
+
+/* Fondo institucional: la foto de la sede, muy atenuada y en gris, detrás de todo el contenido */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('/sede-drel.webp') center 60% / cover no-repeat;
+  opacity: 0.1; filter: grayscale(0.7);
+}
+[data-theme='oscuro'] body::before { opacity: 0.07; }
+[data-theme='contraste'] body::before { display: none; }
+
+/* Controles de apariencia: píldora compacta con iconos discretos */
+.panel-apariencia { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 20; display: flex; gap: 0.25rem; padding: 0.2rem; background: var(--surface); border: 1.5px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); }
+.control-icono { display: flex; align-items: center; gap: 0.35rem; padding: 0 0.35rem 0 0.6rem; color: var(--muted); border-radius: 999px; }
+.control-icono + .control-icono { border-left: 1px solid var(--border); padding-left: 0.6rem; }
+.control-icono select { width: auto; min-height: 2rem; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.88rem; padding: 0.2rem 0.4rem 0.2rem 0; }
+.control-icono select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+@media print { body::before { display: none; } }
 .acceso-caja { width: min(100%, 26rem); }
-/* Foto de la sede: marco sobrio con pie de foto; sin filtros ni gradientes encima */
-.acceso-sede { margin: 0 0 1.25rem; border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
-.acceso-sede img { display: block; width: 100%; height: clamp(8.5rem, 26vw, 13rem); object-fit: cover; object-position: 50% 55%; }
-.acceso-sede figcaption { padding: 0.5rem 0.8rem; font-size: 0.82rem; color: var(--muted); border-top: 1.5px solid var(--border); }
 .acceso-logo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem; margin-bottom: 1.25rem; }
 .acceso-logo img { width: 7rem; height: 7rem; border-radius: 50%; }
 .publico { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
