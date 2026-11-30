@@ -16,6 +16,7 @@ import ReportesPage from './pages/ReportesPage';
 import UsuariosPage from './pages/admin/UsuariosPage';
 import AreasPage from './pages/admin/AreasPage';
 import TiposPage from './pages/admin/TiposPage';
+import NumeracionPage from './pages/admin/NumeracionPage';
 import AuditoriaPage from './pages/admin/AuditoriaPage';
 
 function RequireAuth() {
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="admin/usuarios" element={<UsuariosPage />} />
             <Route path="admin/areas" element={<AreasPage />} />
             <Route path="admin/tipos" element={<TiposPage />} />
+            <Route path="admin/numeracion" element={<NumeracionPage />} />
           </Route>
           <Route element={<RequireRole roles={['ADMIN', 'DIRECTOR']} />}>
             <Route path="admin/auditoria" element={<AuditoriaPage />} />
