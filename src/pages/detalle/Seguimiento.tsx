@@ -47,11 +47,13 @@ interface Hito {
   cuando: string;
   texto: string;
   detalle?: string;
+  soloFecha?: boolean;
 }
 
 /** Hitos del trámite en orden cronológico, tomados de sus fechas y derivaciones. */
 export function hitosDe(doc: DocumentoDetalle): Hito[] {
-  const hitos: Hito[] = [{ cuando: doc.fechaIngreso, texto: 'Ingresó a la oficina' }];
+  // La fecha de ingreso es solo día: se muestra sin hora para no desplazarla al día anterior
+  const hitos: Hito[] = [{ cuando: doc.fechaIngreso, texto: 'Ingresó a la oficina', soloFecha: true }];
   for (const d of doc.derivaciones) {
     hitos.push({ cuando: d.fecha, texto: `Derivado a ${destinoDe(d)}`, detalle: d.indicaciones ?? undefined });
     if (d.fechaRecepcion) hitos.push({ cuando: d.fechaRecepcion, texto: `Recibido por ${destinoDe(d)}` });
@@ -75,7 +77,7 @@ export function LineaDeTiempo({ doc }: { doc: DocumentoDetalle }) {
       <ol className="linea-tiempo">
         {hitos.map((h, i) => (
           <li key={`${h.cuando}-${i}`}>
-            <time dateTime={h.cuando}>{fechaHora(h.cuando)}</time>
+            <time dateTime={h.cuando}>{h.soloFecha ? fecha(h.cuando) : fechaHora(h.cuando)}</time>
             <strong>{h.texto}</strong>
             {h.detalle && <small>{h.detalle}</small>}
           </li>
