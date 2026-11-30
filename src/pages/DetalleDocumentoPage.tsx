@@ -220,6 +220,11 @@ export default function DetalleDocumentoPage() {
                 Cargo de recepción
               </Link>
             )}
+            {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA') && (
+              <Link className="btn" to={`/documentos/nuevo?respondeA=${doc.id}`}>
+                Crear oficio de respuesta
+              </Link>
+            )}
             {puedeEditar && (
               <button type="button" className="btn" onClick={() => setModal('editar')}>
                 Modificar
@@ -287,6 +292,28 @@ export default function DetalleDocumentoPage() {
         </section>
 
         <Adjuntos doc={doc} />
+
+        {(doc.respondeA || doc.respuestas.length > 0) && (
+          <section className="tarjeta" aria-labelledby="t-vinc">
+            <h2 id="t-vinc">Oficios vinculados</h2>
+            <ul className="linea">
+              {doc.respondeA && (
+                <li>
+                  <strong>Responde a:</strong>{' '}
+                  <Link to={`/documentos/${doc.respondeA.id}`}>{doc.respondeA.numeroDocumento ?? `N° ${doc.respondeA.numeroRegistro}/${doc.respondeA.anio}`}</Link>
+                  <div className="cuando">{doc.respondeA.asunto}</div>
+                </li>
+              )}
+              {doc.respuestas.map((r) => (
+                <li key={r.id}>
+                  <strong>Respuesta:</strong>{' '}
+                  <Link to={`/documentos/${r.id}`}>{r.numeroDocumento ?? `N° ${r.numeroRegistro}/${r.anio}`}</Link> <EstadoBadge estado={r.estado} />
+                  <div className="cuando">{r.asunto}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="tarjeta" aria-labelledby="t-deriv">
           <h2 id="t-deriv">Derivaciones</h2>

@@ -48,6 +48,7 @@ export interface Documento {
   fechaMesaPartes: string | null;
   numeradoEn: string | null;
   entregadoEn: string | null;
+  respondeAId: string | null;
   entregadoA: string | null;
   correlativo: number | null;
   ubicacionActual?: Ubicacion;
@@ -111,8 +112,23 @@ export interface Adjunto {
   subidoPor: { nombres: string; apellidos: string };
 }
 
+/** Oficio vinculado (origen o respuesta), solo con los datos que el usuario puede ver. */
+export interface Vinculo {
+  id: string;
+  anio: number;
+  numeroRegistro: number;
+  numeroDocumento: string | null;
+  asunto: string;
+  origen: Origen;
+  estado: Estado;
+}
+
 export interface DocumentoDetalle extends Documento {
   creadoPor: PersonaRef;
+  /** Documento al que responde este oficio, si lo hay. */
+  respondeA: Vinculo | null;
+  /** Oficios que respondieron a este. */
+  respuestas: Vinculo[];
   adjuntos: Adjunto[];
   ubicacionActual: Ubicacion;
   /** Etiqueta de la carpeta física: oficina y año. */

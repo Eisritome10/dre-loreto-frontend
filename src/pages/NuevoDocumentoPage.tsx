@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useAreas, useTipos } from '../catalogos';
 import { fecha, hoyLima, ORIGEN_TEXTO } from '../format';
 import { useToast } from '../toast';
-import type { Documento, Origen, Prioridad } from '../types';
+import type { Documento, DocumentoDetalle, Origen, Prioridad } from '../types';
 import { Alerta, Campo, Encabezado, Form, Modal } from '../ui';
 
 const ORIGENES: { valor: Origen; ayuda: string }[] = [
@@ -28,9 +28,15 @@ export default function NuevoDocumentoPage() {
   const tipos = useTipos();
   const areas = useAreas();
 
+  const [params] = useSearchParams();
+  // Oficio de respuesta: viene de "Crear oficio de respuesta" en el expediente original
+  const respondeA = params.get('respondeA') ?? '';
+  const original = useQuery({ queryKey: ['documento', respondeA], queryFn: () => api<DocumentoDetalle>(`/documents/${respondeA}`), enabled: !!respondeA });
+  const prellenado = useRef(false);
+
   const soloEmitidos = tieneRol('ESPECIALISTA');
   const esMesa = tieneRol('MESA_PARTES');
-  const [origen, setOrigen] = useState<Origen>(soloEmitidos ? 'EMITIDO' : 'EXTERNO');
+  const [origen, setOrigen] = useState<Origen>(soloEmitidos || respondeA ? 'EMITIDO' : 'EXTERNO');
   const [f, setF] = useState({
     tipoDocumentoId: '',
     areaId: '',
@@ -56,6 +62,19 @@ export default function NuevoDocumentoPage() {
   const [error, setError] = useState('');
   const [duplicado, setDuplicado] = useState<Duplicado | null>(null);
 
+  // Al cargar el original, se propone a quién se responde y la referencia; se hace una sola vez para no pisar lo que escriba
+  useEffect(() => {
+    const o = original.data;
+    if (!o || prellenado.current) return;
+    prellenado.current = true;
+    setF((x) => ({
+      ...x,
+      destinatario: o.remitente ?? o.destinatario ?? '',
+      referencia: o.numeroDocumento ?? `${o.tipoDocumento.nombre} N° ${o.numeroRegistro}/${o.anio}`,
+      asunto: x.asunto || `Respuesta: ${o.asunto}`.slice(0, 500),
+    }));
+  }, [original.data]);
+
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const tipo = tipos.data?.find((t) => t.id === f.tipoDocumentoId);
   const generaNumero = origen === 'EMITIDO' && !!tipo?.generaNumeracion;
@@ -68,6 +87,7 @@ export default function NuevoDocumentoPage() {
         body: {
           origen,
           forzar,
+          ...(respondeA ? { respondeAId: respondeA } : {}),
           ...Object.fromEntries(
             Object.entries(f).filter(
               ([k, v]) =>
@@ -111,6 +131,11 @@ export default function NuevoDocumentoPage() {
       <Encabezado titulo="Registrar documento" subtitulo="Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar." />
 
       <Form onSubmit={enviar} className="apilar" aria-label="Registro de documento">
+        {original.data && (
+          <Alerta tipo="info">
+            Este oficio responde a {original.data.numeroDocumento ?? `${original.data.tipoDocumento.nombre} N° ${original.data.numeroRegistro}/${original.data.anio}`}. Quedará vinculado a ese expediente.
+          </Alerta>
+        )}
         {error && <Alerta>{error}</Alerta>}
 
         <fieldset className="tarjeta" style={{ margin: 0 }}>
