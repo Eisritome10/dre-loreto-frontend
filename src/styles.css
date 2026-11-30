@@ -336,7 +336,6 @@ body::before {
 /* Controles de apariencia: píldora compacta con iconos discretos */
 .panel-apariencia { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 20; display: flex; gap: 0.25rem; padding: 0.2rem; background: var(--surface); border: 1.5px solid var(--border); border-radius: 999px; box-shadow: var(--shadow); }
 .control-icono { display: flex; align-items: center; gap: 0.35rem; padding: 0 0.35rem 0 0.6rem; color: var(--muted); border-radius: 999px; }
-.control-icono + .control-icono { border-left: 1px solid var(--border); padding-left: 0.6rem; }
 .control-icono select { width: auto; min-height: 2rem; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.88rem; padding: 0.2rem 0.4rem 0.2rem 0; }
 .control-icono select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 @media print { body::before { display: none; } }
