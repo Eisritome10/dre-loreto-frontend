@@ -151,10 +151,10 @@ p { margin: 0; }
 .menu-titulo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.9rem 0.6rem 0.3rem; font-weight: 700; }
 .menu a {
   display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem;
-  padding: 0.6rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600; border-left: 4px solid transparent;
+  padding: 0.6rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--text); font-weight: 600;
 }
 .menu a:hover { background: var(--surface-2); }
-.menu a[aria-current='page'] { background: var(--brand-soft); border-left-color: var(--brand); color: var(--text); }
+.menu a[aria-current='page'] { background: var(--brand-soft); box-shadow: inset 0 0 0 1.5px var(--brand); color: var(--text); }
 .contador { background: var(--brand); color: var(--brand-ink); font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 0.05rem 0.5rem; min-width: 1.4rem; text-align: center; }
 
 .principal { min-width: 0; display: flex; flex-direction: column; }
@@ -449,3 +449,33 @@ dialog.modal[open]::backdrop { animation: fundido 200ms ease-out; }
 /* Barra de selección de la lista: borde completo y fondo tenue, sin franja lateral */
 .barra-seleccion { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.9rem; margin-bottom: 0.75rem; border: 1.5px solid var(--info); background: var(--info-soft); border-radius: var(--radius); }
 .tabla-caja input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--brand); }
+
+/* Consulta pública: el campo ocupa el ancho y el botón queda a su lado; la ayuda va debajo, completa */
+.consulta-form { display: grid; gap: 0.6rem; }
+.consulta-form > label { font-weight: 700; }
+.consulta-fila { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; align-items: stretch; }
+.consulta-fila input { min-height: 3.25rem; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.consulta-fila input::placeholder { letter-spacing: 0.1em; opacity: 0.55; }
+.consulta-fila .btn { min-height: 3.25rem; padding-inline: 1.75rem; font-size: 1.05rem; }
+.consulta-form .ayuda { font-size: 0.9rem; }
+@media (max-width: 36rem) { .consulta-fila { grid-template-columns: 1fr; } }
+
+/* Anchos medios (tableta o ventana angosta): marca a la izquierda, accesibilidad y usuario a la derecha, menú en una sola fila debajo */
+@media (min-width: 40.01rem) and (max-width: 62rem) {
+  .app { grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr auto; }
+  .lateral, .principal { display: contents; }
+  .marca { grid-column: 1; grid-row: 1; align-self: center; background: var(--surface); padding: 0.6rem 0 0.6rem 1rem; height: 100%; }
+  .barra { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; padding: 0.6rem 1rem; border-bottom: 0; }
+  .menu { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; padding: 0.4rem 0.75rem; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1.5px solid var(--border); scrollbar-width: thin; }
+  .menu a { flex: none; white-space: nowrap; padding: 0.5rem 0.7rem; }
+  .contenido { grid-column: 1 / -1; grid-row: 3; }
+  .pie { grid-column: 1 / -1; grid-row: 4; }
+}
+
+/* El menú horizontal se desliza sin barra visible y no ensancha la página */
+@media (max-width: 62rem) {
+  .menu, .barra, .contenido { min-width: 0; }
+  .menu { scrollbar-width: none; }
+  .menu::-webkit-scrollbar { display: none; }
+}
+.menu a { position: relative; } /* contiene el texto oculto para lectores de pantalla dentro del menú que se desliza */

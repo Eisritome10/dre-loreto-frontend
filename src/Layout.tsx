@@ -80,6 +80,8 @@ export default function Layout() {
   useEffect(() => {
     principal.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    // En el menú horizontal, el enlace de la pantalla actual queda a la vista
+    document.querySelector('.menu a[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [pathname]);
 
   useEffect(() => {

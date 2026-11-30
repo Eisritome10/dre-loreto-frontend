@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { expediente, fecha } from '../format';
 import type { ConsultaPublica } from '../types';
-import { Alerta, Campo, Cargando, Form } from '../ui';
+import { Alerta, Cargando, Form } from '../ui';
 import { PanelAccesibilidadFlotante } from './PanelFlotante';
 
 export default function ConsultaPublicaPage() {
@@ -13,6 +13,7 @@ export default function ConsultaPublicaPage() {
   const [error, setError] = useState('');
   const [resultado, setResultado] = useState<ConsultaPublica | null | undefined>(undefined);
   const aviso = useRef<HTMLDivElement>(null);
+  const idCodigo = useId();
 
   async function buscar(valor = codigo) {
     setError('');
@@ -52,28 +53,35 @@ export default function ConsultaPublicaPage() {
 
       <main className="apilar">
         <div className="tarjeta">
-          <Form onSubmit={() => buscar()} aria-label="Consulta de trámite" className="form-rejilla">
-            <Campo etiqueta="Código de seguimiento" obligatorio ayuda="8 letras y números, por ejemplo K7M2-9PQX. No importa si escribe en minúsculas o sin guion.">
-              {(p) => (
-                <input
-                  {...p}
-                  autoFocus
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  maxLength={12}
-                  style={{ fontSize: '1.3rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}
-                  value={codigo}
-                  onChange={(e) => setCodigo(e.target.value)}
-                  required
-                />
-              )}
-            </Campo>
-            <div className="completo form-acciones" style={{ marginTop: 0 }}>
+          <Form onSubmit={() => buscar()} aria-label="Consulta de trámite" className="consulta-form">
+            <label htmlFor={idCodigo}>
+              Código de seguimiento
+              <span className="obligatorio" aria-hidden="true">
+                {' '}
+                *
+              </span>
+            </label>
+            <div className="consulta-fila">
+              <input
+                id={idCodigo}
+                aria-describedby={`${idCodigo}-ayuda`}
+                autoFocus
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={12}
+                placeholder="K7M2-9PQX"
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value)}
+                required
+              />
               <button type="submit" className="btn btn-primario" disabled={cargando}>
-                Consultar
+                {cargando ? 'Buscando…' : 'Consultar'}
               </button>
             </div>
+            <small id={`${idCodigo}-ayuda`} className="ayuda">
+              8 letras y números, por ejemplo K7M2-9PQX. Puede escribirlo en minúsculas y sin guion.
+            </small>
           </Form>
         </div>
 
