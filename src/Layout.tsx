@@ -40,8 +40,9 @@ function PanelAccesibilidad() {
 
   return (
     <div className="a11y" ref={caja}>
-      <button type="button" className="btn" aria-expanded={abierto} aria-controls="panel-a11y" onClick={() => setAbierto((a) => !a)}>
-        <span aria-hidden="true">Aa</span> Accesibilidad
+      <button type="button" className="btn" aria-label="Accesibilidad" aria-expanded={abierto} aria-controls="panel-a11y" onClick={() => setAbierto((a) => !a)}>
+        <span aria-hidden="true">Aa</span>
+        <span className="oculto-movil" aria-hidden="true">Accesibilidad</span>
       </button>
       {abierto && (
         <div className="a11y-panel" id="panel-a11y" role="group" aria-label="Opciones de accesibilidad">

@@ -144,7 +144,7 @@ export default function NuevoDocumentoPage() {
 
   return (
     <>
-      <Encabezado titulo="Registrar documento" subtitulo="Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar." />
+      <Encabezado titulo="Registrar documento" subtitulo={matchMedia('(pointer: fine)').matches ? 'Los campos con * son obligatorios. Use Enter para pasar al siguiente campo y Ctrl + Enter para guardar.' : 'Los campos con * son obligatorios.'} />
 
       <Form onSubmit={enviar} className="apilar" aria-label="Registro de documento">
         {original.data && (

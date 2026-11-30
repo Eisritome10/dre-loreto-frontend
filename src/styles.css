@@ -409,6 +409,7 @@ kbd { border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius
 .atajo { margin-left: auto; font: inherit; font-size: 0.72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0.05rem 0.35rem; }
 @media (pointer: coarse) { .atajo { display: none; } }
 @media (max-width: 62rem) {
+  .menu { flex: 1 1 100%; }
   .menu-pie { display: contents; }
   .atajo { display: none; }
 }
@@ -437,3 +438,10 @@ dialog.modal[open]::backdrop { animation: fundido 200ms ease-out; }
 @keyframes modal-entra { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 @keyframes fundido { from { opacity: 0; } }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(12px); } }
+
+/* Celular: la barra superior en una sola fila; el botón de accesibilidad queda solo con el icono */
+@media (max-width: 40rem) {
+  .oculto-movil { display: none; }
+  .barra { flex-wrap: nowrap; }
+  .barra-usuario { flex-wrap: nowrap; gap: 0.5rem; }
+}
