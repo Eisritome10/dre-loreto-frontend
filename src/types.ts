@@ -60,6 +60,7 @@ export interface Documento {
   numeroExpediente: string | null;
   proveido: string | null;
   observacion: string | null;
+  firmadoPor: string | null;
   estado: Estado;
   prioridad: Prioridad;
   anuladoMotivo: string | null;

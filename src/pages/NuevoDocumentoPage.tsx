@@ -51,6 +51,7 @@ export default function NuevoDocumentoPage() {
     correoContacto: '',
     telefonoContacto: '',
     observacion: '',
+    firmadoPor: '',
     fechaMesaPartes: '',
     derivarAAreaId: '',
     indicaciones: '',
@@ -277,6 +278,11 @@ export default function NuevoDocumentoPage() {
                 </select>
               )}
             </Campo>
+            {origen === 'EMITIDO' && (
+              <Campo etiqueta="Persona que firma" ayuda="Quien firma el documento, si corresponde.">
+                {(p) => <input {...p} value={f.firmadoPor} onChange={(e) => set('firmadoPor', e.target.value)} />}
+              </Campo>
+            )}
             <Campo etiqueta="Observación" className="completo">
               {(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}
             </Campo>

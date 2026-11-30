@@ -69,6 +69,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
     numeroExpediente: doc.numeroExpediente ?? '',
     proveido: doc.proveido ?? '',
     observacion: doc.observacion ?? '',
+    firmadoPor: doc.firmadoPor ?? '',
     correoContacto: doc.correoContacto ?? '',
     telefonoContacto: doc.telefonoContacto ?? '',
     prioridad: doc.prioridad as Prioridad,
@@ -116,6 +117,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
             </>
           )}
           <Campo etiqueta="Proveído" className="completo">{(p) => <input {...p} value={f.proveido} onChange={(e) => set('proveido', e.target.value)} />}</Campo>
+          <Campo etiqueta="Persona que firma">{(p) => <input {...p} value={f.firmadoPor} onChange={(e) => set('firmadoPor', e.target.value)} />}</Campo>
           <Campo etiqueta="Observación" className="completo">{(p) => <textarea {...p} value={f.observacion} onChange={(e) => set('observacion', e.target.value)} />}</Campo>
         </div>
         <p className="sugerencia">Cada cambio queda en el historial con el valor anterior.</p>
@@ -285,6 +287,7 @@ export default function DetalleDocumentoPage() {
             <Dato titulo="Código de seguimiento" valor={doc.codigoSeguimiento} />
             <Dato titulo="Correo de contacto" valor={doc.correoContacto} />
             <Dato titulo="Celular de contacto" valor={doc.telefonoContacto} />
+            <Dato titulo="Persona que firma" valor={doc.firmadoPor} />
             <Dato titulo="Observación" valor={doc.observacion} completo />
             {doc.entregadoEn && <Dato titulo="Entregado al ciudadano" valor={`${fechaHora(doc.entregadoEn)} · recoge: ${doc.entregadoA ?? '—'}`} completo />}
             {doc.origenImportacion && <Dato titulo="Importado desde Excel" valor={doc.origenImportacion.replaceAll('|', ' · fila ').replace(' · fila ', ' · hoja ')} completo />}
