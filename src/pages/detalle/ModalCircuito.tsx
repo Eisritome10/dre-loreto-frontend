@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useAreas, useUsuariosOpciones } from '../../catalogos';
 import { useRefrescarTramites } from '../../derivaciones';
-import { nombreCompleto } from '../../format';
+import { nombreCompleto, puedeRecibirDerivaciones } from '../../format';
 import { useToast } from '../../toast';
 import { Alerta, Campo, Form, Modal } from '../../ui';
 
@@ -84,7 +84,7 @@ export default function ModalCircuito({ id, onClose }: { id: string; onClose: ()
               <div className="form-rejilla">
                 <Campo etiqueta="Oficina" obligatorio>
                   {(c) => (
-                    <select {...c} autoFocus={i === 0} value={p.aAreaId} onChange={(e) => cambiar(i, { aAreaId: e.target.value })} required>
+                    <select {...c} autoFocus={i === 0} value={p.aAreaId} onChange={(e) => cambiar(i, { aAreaId: e.target.value, aUsuarioId: usuarios.data?.find((u) => u.id === p.aUsuarioId)?.areaId === e.target.value ? p.aUsuarioId : '' })} required>
                       <option value="">Seleccione…</option>
                       {areas.data?.filter((a) => a.activo && !a.esMesaPartes).map((a) => (
                         <option key={a.id} value={a.id}>
@@ -97,8 +97,8 @@ export default function ModalCircuito({ id, onClose }: { id: string; onClose: ()
                 <Campo etiqueta="Persona (opcional)">
                   {(c) => (
                     <select {...c} value={p.aUsuarioId} onChange={(e) => cambiar(i, { aUsuarioId: e.target.value })}>
-                      <option value="">Quien reciba en la oficina</option>
-                      {usuarios.data?.filter((u) => u.rol !== 'CONSULTA' && (!p.aAreaId || u.areaId === p.aAreaId)).map((u) => (
+                      <option value="">Sin persona: la recibe la secretaría de la oficina</option>
+                      {usuarios.data?.filter((u) => puedeRecibirDerivaciones(u.rol) && (!p.aAreaId || u.areaId === p.aAreaId)).map((u) => (
                         <option key={u.id} value={u.id}>
                           {nombreCompleto(u)}
                         </option>

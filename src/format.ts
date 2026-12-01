@@ -49,11 +49,17 @@ export const ESTADO_DERIVACION_TEXTO: Record<EstadoDerivacion, string> = {
 
 export const ORIGEN_TEXTO: Record<Origen, string> = { EXTERNO: 'Externo', INTERNO: 'Interno', EMITIDO: 'Emitido' };
 
+/** Perfiles que se pueden asignar. El de especialista se retiró: solo queda en el historial de quienes lo tuvieron. */
+export const ROLES_ASIGNABLES: Rol[] = ['ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES', 'CONSULTA'];
+
+/** Quién puede ser destinatario de una derivación a su nombre. */
+export const puedeRecibirDerivaciones = (rol: Rol) => rol !== 'CONSULTA' && rol !== 'ESPECIALISTA';
+
 export const ROL_TEXTO: Record<Rol, string> = {
   ADMIN: 'Administrador',
   SECRETARIA: 'Secretaría',
   DIRECTOR: 'Director',
-  ESPECIALISTA: 'Especialista',
+  ESPECIALISTA: 'Especialista (retirado)',
   CONSULTA: 'Solo consulta',
   MESA_PARTES: 'Mesa de Partes',
 };

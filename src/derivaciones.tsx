@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { useAuth } from './auth';
 import { useAreas, useUsuariosOpciones } from './catalogos';
-import { nombreCompleto } from './format';
+import { nombreCompleto, puedeRecibirDerivaciones } from './format';
 import { useToast } from './toast';
 import { Alerta, Campo, Form, Modal } from './ui';
 import type { Derivacion } from './types';
@@ -119,7 +119,7 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
   const [error, setError] = useState('');
 
   const codigoArea = (areaId: string | null) => areas.data?.find((a) => a.id === areaId)?.codigo;
-  const personas = (usuarios.data ?? []).filter((u) => u.rol !== 'CONSULTA' && (!aAreaId || u.areaId === aAreaId));
+  const personas = (usuarios.data ?? []).filter((u) => puedeRecibirDerivaciones(u.rol) && (!aAreaId || u.areaId === aAreaId));
 
   const derivar = useMutation({
     mutationFn: async () => {
@@ -177,10 +177,10 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
             </select>
           )}
         </Campo>
-        <Campo etiqueta="Especialista o responsable" ayuda="Elija una persona, una oficina, o ambas.">
+        <Campo etiqueta="Persona responsable" ayuda="Opcional. Si deja solo la oficina, la recibe su secretaría.">
           {(p) => (
             <select {...p} autoFocus value={aUsuarioId} onChange={(e) => setUsuario(e.target.value)}>
-              <option value="">Sin persona específica</option>
+              <option value="">Sin persona: la recibe la secretaría de la oficina</option>
               {personas.map((u) => (
                 <option key={u.id} value={u.id}>
                   {nombreCompleto(u)}

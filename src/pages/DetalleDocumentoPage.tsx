@@ -177,7 +177,7 @@ export default function DetalleDocumentoPage() {
   if (!doc) return null;
 
   const cerrado = doc.estado === 'ANULADO' || doc.estado === 'ARCHIVADO';
-  const puedeDerivar = !cerrado && (puedeGestionar || (tieneRol('ESPECIALISTA') && doc.responsable?.id === user?.id));
+  const puedeDerivar = !cerrado && puedeGestionar;
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
   const puedeArchivar = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
@@ -244,7 +244,7 @@ export default function DetalleDocumentoPage() {
                     Cargo de recepción
                   </Link>
                 )}
-                {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR', 'ESPECIALISTA') && (
+                {!cerrado && tieneRol('ADMIN', 'SECRETARIA', 'DIRECTOR') && (
                   <Link className="btn" to={`/documentos/nuevo?respondeA=${doc.id}`}>
                     Crear oficio de respuesta
                   </Link>
