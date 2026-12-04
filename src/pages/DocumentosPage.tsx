@@ -14,7 +14,7 @@ import { Alerta, Campo, Cargando, Encabezado, EstadoBadge, Paginador, Vacio } fr
 const FILTROS = ['q', 'estado', 'origen', 'tipoDocumentoId', 'areaId', 'anio', 'desde', 'hasta'] as const;
 
 export default function DocumentosPage() {
-  const { tieneRol, puedeGestionar } = useAuth();
+  const { tieneRol, puedeGestionar, puedeDerivar } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const tipos = useTipos();
@@ -51,7 +51,7 @@ export default function DocumentosPage() {
     placeholderData: keepPreviousData,
   });
 
-  const elegibles = data?.items.filter((d) => d.estado === 'REGISTRADO') ?? [];
+  const elegibles = data?.items.filter((d) => d.estado === 'REGISTRADO' && puedeDerivar(d)) ?? [];
   const todosMarcados = elegibles.length > 0 && elegibles.every((d) => seleccion.has(d.id));
   function alternar(id: string) {
     setSeleccion((x) => {
@@ -246,7 +246,7 @@ export default function DocumentosPage() {
                     <tr key={d.id}>
                       {puedeGestionar && (
                         <td data-label="Seleccionar">
-                          {d.estado === 'REGISTRADO' ? (
+                          {d.estado === 'REGISTRADO' && puedeDerivar(d) ? (
                             <input type="checkbox" aria-label={`Seleccionar ${d.numeroDocumento ?? `documento ${d.numeroRegistro}`}`} checked={seleccion.has(d.id)} onChange={() => alternar(d.id)} />
                           ) : null}
                         </td>

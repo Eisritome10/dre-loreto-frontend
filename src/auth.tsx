@@ -11,6 +11,11 @@ interface AuthState {
   refrescar: () => Promise<void>;
   /** ¿Puede registrar y derivar documentos? (incluye Mesa de Partes) */
   puedeGestionar: boolean;
+  /**
+   * ¿Puede derivar este documento a otra oficina? Ya no hay especialistas: la secretaría atiende lo que recibe
+   * y solo envía los documentos que registró su propia oficina. Mesa de Partes, la jefatura y el admin reparten.
+   */
+  puedeDerivar: (doc: { area: { id: string } }) => boolean;
   /** ¿Puede además archivar, armar circuitos y numerar documentos firmados? */
   puedeCerrar: boolean;
   tieneRol: (...roles: Rol[]) => boolean;
@@ -66,6 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refrescar,
       puedeGestionar: !!user && ['ADMIN', 'SECRETARIA', 'DIRECTOR', 'MESA_PARTES'].includes(user.rol),
+      puedeDerivar: (doc) =>
+        !!user && (['ADMIN', 'DIRECTOR', 'MESA_PARTES'].includes(user.rol) || (user.rol === 'SECRETARIA' && !!user.areaId && doc.area.id === user.areaId)),
       puedeCerrar: !!user && ['ADMIN', 'SECRETARIA', 'DIRECTOR'].includes(user.rol),
       tieneRol: (...roles) => !!user && roles.includes(user.rol),
     }),
