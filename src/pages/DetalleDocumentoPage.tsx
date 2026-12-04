@@ -138,7 +138,7 @@ function ModalEditar({ doc, onClose }: { doc: DocumentoDetalle; onClose: () => v
 
 export default function DetalleDocumentoPage() {
   const { id = '' } = useParams();
-  const { tieneRol, puedeGestionar, puedeCerrar, user } = useAuth();
+  const { tieneRol, puedeGestionar, puedeCerrar, puedeDerivar: puedeDerivarDoc, user } = useAuth();
   const toast = useToast();
   const refrescar = useRefrescarTramites();
   const [modal, setModal] = useState<'derivar' | 'anular' | 'editar' | 'circuito' | 'reabrir' | 'entregar' | 'archivar' | null>(null);
@@ -177,7 +177,7 @@ export default function DetalleDocumentoPage() {
   if (!doc) return null;
 
   const cerrado = doc.estado === 'ANULADO' || doc.estado === 'ARCHIVADO';
-  const puedeDerivar = !cerrado && puedeGestionar;
+  const puedeDerivar = !cerrado && puedeDerivarDoc(doc);
   const puedeEditar = doc.estado !== 'ANULADO' && !tieneRol('CONSULTA');
   const puedeArchivar = puedeCerrar && (doc.estado === 'ATENDIDO' || doc.estado === 'REGISTRADO');
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';

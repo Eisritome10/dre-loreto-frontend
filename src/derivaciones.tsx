@@ -52,6 +52,7 @@ export function ModalTexto({
   ayuda,
   boton,
   aviso,
+  casilla,
   onClose,
   onEnviar,
 }: {
@@ -60,10 +61,13 @@ export function ModalTexto({
   ayuda: string;
   boton: string;
   aviso?: string;
+  /** Casilla opcional (por ejemplo, dejarlo listo para recoger); su valor llega a onEnviar. */
+  casilla?: string;
   onClose: () => void;
-  onEnviar: (texto: string) => Promise<void>;
+  onEnviar: (texto: string, marcada: boolean) => Promise<void>;
 }) {
   const [texto, setTexto] = useState('');
+  const [marcada, setMarcada] = useState(false);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -71,7 +75,7 @@ export function ModalTexto({
     setError('');
     setEnviando(true);
     try {
-      await onEnviar(texto.trim());
+      await onEnviar(texto.trim(), marcada);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo completar la acción');
@@ -88,6 +92,11 @@ export function ModalTexto({
         <Campo etiqueta={etiqueta} ayuda={ayuda} obligatorio>
           {(p) => <textarea {...p} autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} required minLength={3} />}
         </Campo>
+        {casilla && (
+          <label className="check">
+            <input type="checkbox" checked={marcada} onChange={(e) => setMarcada(e.target.checked)} /> {casilla}
+          </label>
+        )}
         <div className="form-acciones">
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
@@ -220,13 +229,15 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
 
 /**
  * Acciones de una derivación abierta.
- * - Quien gestiona (secretaría, mesa de partes, dirección) puede derivar desde aquí, sin salir de la bandeja.
- * - "Dar por atendido" cierra el trámite; el aviso lo deja claro para no confundirlo con derivar.
+ * - La secretaría recibe y atiende: ya no hay especialistas a quienes derivar. Solo Mesa de Partes,
+ *   la jefatura y el admin reparten desde la bandeja.
+ * - Al dar por atendido, quien gestiona puede dejarlo de una vez "listo para recoger" (avisa al ciudadano).
  */
 export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<Derivacion, 'id' | 'estado' | 'documentoId' | 'esVistoBueno'>; compacto?: boolean }) {
   const toast = useToast();
   const refrescar = useRefrescarTramites();
-  const { puedeGestionar } = useAuth();
+  const { puedeGestionar, tieneRol } = useAuth();
+  const repartir = tieneRol('ADMIN', 'DIRECTOR', 'MESA_PARTES');
   const [modal, setModal] = useState<'derivar' | 'atender' | 'devolver' | null>(null);
 
   const recibir = useMutation({
@@ -251,12 +262,12 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
             Recibir
           </button>
         )}
-        {puedeGestionar && (
-          <button type="button" className={`${clase} ${derivacion.estado === 'RECIBIDA' ? 'btn-primario' : ''}`} onClick={() => setModal('derivar')}>
+        {repartir && (
+          <button type="button" className={clase} onClick={() => setModal('derivar')}>
             Derivar
           </button>
         )}
-        <button type="button" className={clase} onClick={() => setModal('atender')}>
+        <button type="button" className={`${clase} ${derivacion.estado === 'RECIBIDA' ? 'btn-primario' : ''}`} onClick={() => setModal('atender')}>
           {vb ? 'Dar visto bueno' : 'Dar por atendido'}
         </button>
         <button type="button" className={`${clase} btn-peligro`} onClick={() => setModal('devolver')}>
@@ -269,11 +280,22 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
           titulo={vb ? 'Dar visto bueno' : 'Dar por atendido'}
           etiqueta={vb ? 'Comentario del visto bueno' : '¿Cómo se atendió?'}
           ayuda={vb ? 'Ejemplo: conforme, sin observaciones.' : 'Ejemplo: se respondió con el Oficio N° 123-2026.'}
-          aviso={vb ? 'El documento pasa a la siguiente oficina del circuito.' : 'El trámite se cierra. Si otra persona debe atenderlo, use Derivar en vez de esta opción.'}
+          aviso={vb ? 'El documento pasa a la siguiente oficina del circuito.' : 'El trámite queda atendido. Si no le corresponde a su oficina, use Devolver en vez de esta opción.'}
+          casilla={!vb && puedeGestionar ? 'Ya puede recogerse: marcarlo como listo para recoger y avisar al ciudadano' : undefined}
           boton={vb ? 'Dar visto bueno' : 'Dar por atendido'}
           onClose={() => setModal(null)}
-          onEnviar={async (respuesta) => {
+          onEnviar={async (respuesta, listo) => {
             await api(`/derivations/${derivacion.id}/attend`, { method: 'POST', body: { respuesta } });
+            if (listo) {
+              try {
+                await api(`/documents/${derivacion.documentoId}/ready`, { method: 'POST', body: { listo: true } });
+                toast.ok('Documento atendido y listo para recoger');
+              } catch (e) {
+                toast.error(`Quedó atendido, pero no se pudo marcar como listo: ${e instanceof Error ? e.message : 'error'}`);
+              }
+              refrescar();
+              return;
+            }
             toast.ok(vb ? 'Visto bueno registrado' : 'Documento marcado como atendido');
             refrescar();
           }}
@@ -283,7 +305,7 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
         <ModalTexto
           titulo="Devolver el documento"
           etiqueta="Motivo de la devolución"
-          ayuda="Volverá a la secretaría para que lo derive de nuevo."
+          ayuda="Volverá a quien se lo envió (por ejemplo, Mesa de Partes) para que lo envíe a la oficina que corresponde."
           boton="Devolver"
           onClose={() => setModal(null)}
           onEnviar={async (motivo) => {
