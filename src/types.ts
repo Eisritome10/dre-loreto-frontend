@@ -211,7 +211,6 @@ export interface ConsultaPublica {
   anio: number;
   fechaIngreso: string;
   tipo: string;
-  asunto: string;
   areaReceptora: string;
   estado: Estado;
   estadoTexto: string;
