@@ -183,8 +183,8 @@ export default function DetalleDocumentoPage() {
   const puedeAnular = puedeGestionar && doc.estado !== 'ANULADO';
   const puedeReabrir = puedeCerrar && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
   const puedeEntregar = puedeGestionar && doc.listoParaRecoger && !doc.entregadoEn && (doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
-  // Solo un documento atendido se avisa como listo; quitar la marca siempre está permitido
-  const puedeMarcarListo = puedeGestionar && (doc.listoParaRecoger || doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
+  // Solo un documento atendido se avisa como listo; una vez entregado la marca ya no se toca
+  const puedeMarcarListo = puedeGestionar && !doc.entregadoEn && (doc.listoParaRecoger || doc.estado === 'ATENDIDO' || doc.estado === 'ARCHIVADO');
   const enTramite = doc.derivaciones.some((d) => ['PENDIENTE', 'RECIBIDA', 'EN_ESPERA'].includes(d.estado));
   const puedeCircuito = puedeCerrar && !cerrado && !enTramite;
   const puedeNumerar = puedeCerrar && doc.pendienteNumeracion && !enTramite;
@@ -279,7 +279,11 @@ export default function DetalleDocumentoPage() {
             <h2 id="t-datos">Datos del documento</h2>
             <div className="fila-botones">
               <EstadoBadge estado={doc.estado} />
-              {doc.listoParaRecoger && <span className="badge badge-ok">✓ Listo para recoger</span>}
+              {doc.entregadoEn ? (
+                <span className="badge badge-ok">✓ Entregado</span>
+              ) : (
+                doc.listoParaRecoger && <span className="badge badge-ok">✓ Listo para recoger</span>
+              )}
               {doc.prioridad === 'URGENTE' && <span className="badge badge-error">Urgente</span>}
             </div>
           </div>
