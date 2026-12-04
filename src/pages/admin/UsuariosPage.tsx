@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useAreas } from '../../catalogos';
-import { fechaHora, ROL_TEXTO } from '../../format';
+import { fechaHora, ROL_TEXTO, ROLES_ASIGNABLES } from '../../format';
 import { useToast } from '../../toast';
 import type { Rol, Usuario } from '../../types';
 import { Alerta, Campo, Cargando, Encabezado, Form, Modal, ModalConfirmar } from '../../ui';
@@ -21,12 +21,14 @@ function FormUsuario({ usuario, onClose }: { usuario: Usuario | null; onClose: (
     activo: usuario?.activo ?? true,
   });
   const [error, setError] = useState('');
+  // Quien tuvo el perfil de especialista (retirado) queda inactivo: solo se le pueden corregir el nombre y el área
+  const retirado = usuario?.rol === 'ESPECIALISTA';
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const guardar = useMutation({
     mutationFn: () =>
       usuario
-        ? api(`/users/${usuario.id}`, { method: 'PATCH', body: { nombres: f.nombres, apellidos: f.apellidos, rol: f.rol, areaId: f.areaId, activo: f.activo } })
+        ? api(`/users/${usuario.id}`, { method: 'PATCH', body: { nombres: f.nombres, apellidos: f.apellidos, areaId: f.areaId, ...(retirado ? {} : { rol: f.rol, activo: f.activo }) } })
         : api('/users', { method: 'POST', body: { ...f, areaId: f.areaId || undefined } }),
     onSuccess: () => {
       toast.ok(usuario ? 'Usuario actualizado' : 'Usuario creado. Deberá cambiar su contraseña al ingresar.');
@@ -49,10 +51,11 @@ function FormUsuario({ usuario, onClose }: { usuario: Usuario | null; onClose: (
           </Campo>
           <Campo etiqueta="Perfil" obligatorio>
             {(p) => (
-              <select {...p} value={f.rol} onChange={(e) => set('rol', e.target.value as Rol)}>
-                {Object.entries(ROL_TEXTO).map(([v, t]) => (
+              <select {...p} value={f.rol} onChange={(e) => set('rol', e.target.value as Rol)} disabled={retirado}>
+                {retirado && <option value="ESPECIALISTA">{ROL_TEXTO.ESPECIALISTA}</option>}
+                {ROLES_ASIGNABLES.map((v) => (
                   <option key={v} value={v}>
-                    {t}
+                    {ROL_TEXTO[v]}
                   </option>
                 ))}
               </select>
@@ -77,7 +80,8 @@ function FormUsuario({ usuario, onClose }: { usuario: Usuario | null; onClose: (
           )}
           {usuario && (
             <label className="check completo">
-              <input type="checkbox" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} /> Usuario activo (puede ingresar al sistema)
+              <input type="checkbox" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} disabled={retirado} /> Usuario activo (puede ingresar al sistema)
+              {retirado && <small className="ayuda"> El perfil de especialista ya no existe: este usuario no puede volver a activarse.</small>}
             </label>
           )}
         </div>

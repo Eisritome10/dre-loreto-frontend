@@ -3,7 +3,9 @@ import { ROL_TEXTO } from '../format';
 import type { Rol } from '../types';
 import { Encabezado } from '../ui';
 
-const PERFILES: Record<Rol, string[]> = {
+// El perfil de especialista se retiró: ya no aparece en la ayuda
+type RolActivo = Exclude<Rol, 'ESPECIALISTA'>;
+const PERFILES: Record<RolActivo, string[]> = {
   ADMIN: [
     'Administra usuarios, áreas, tipos de documento, numeración, feriados y remitentes.',
     'Ve todos los documentos de la institución y puede registrar en cualquier oficina.',
@@ -15,7 +17,8 @@ const PERFILES: Record<Rol, string[]> = {
     'Puede archivar, reabrir, registrar entregas y anular documentos.',
   ],
   SECRETARIA: [
-    'Registra documentos de su oficina y deriva a especialistas u oficinas.',
+    'Registra documentos de su oficina y los deriva a otras oficinas o a la jefatura.',
+    'Recibe y atiende lo dirigido a su oficina: da por atendido, devuelve o deriva.',
     'Ve los documentos de su oficina y los que le derivaron.',
     'Marca los documentos como listos para recoger y registra su entrega.',
     'Puede archivar y reabrir documentos. No administra usuarios ni catálogos.',
@@ -24,11 +27,6 @@ const PERFILES: Record<Rol, string[]> = {
     'Registra documentos externos y les asigna el N° de expediente.',
     'Debe indicar a qué oficina se deriva cada documento.',
     'Marca los documentos listos para recoger y registra su entrega.',
-  ],
-  ESPECIALISTA: [
-    'Ve los documentos que le derivaron y los que tiene a su cargo.',
-    'Recibe, atiende o devuelve sus derivaciones, y puede derivar a otra persona si es responsable del documento.',
-    'Crea oficios y memorandos de su área. No registra documentos externos.',
   ],
   CONSULTA: [
     'Solo puede ver los documentos de su oficina. No registra, deriva ni modifica nada.',
@@ -47,7 +45,7 @@ const PANTALLAS: { titulo: string; texto: string }[] = [
 
 export default function AyudaPage() {
   const { user } = useAuth();
-  const rol = user?.rol;
+  const rol: RolActivo | undefined = user && user.rol !== 'ESPECIALISTA' ? user.rol : undefined;
 
   return (
     <>
@@ -80,7 +78,7 @@ export default function AyudaPage() {
 
       <section className="tarjeta" aria-labelledby="t-otros">
         <h2 id="t-otros">Otros perfiles</h2>
-        {(Object.keys(PERFILES) as Rol[])
+        {(Object.keys(PERFILES) as RolActivo[])
           .filter((r) => r !== rol)
           .map((r) => (
             <details key={r} style={{ marginBottom: '0.5rem' }}>

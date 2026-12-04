@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { useAuth } from './auth';
 import { useAreas, useUsuariosOpciones } from './catalogos';
-import { nombreCompleto } from './format';
+import { nombreCompleto, puedeRecibirDerivaciones } from './format';
 import { useToast } from './toast';
 import { Alerta, Campo, Form, Modal } from './ui';
 import type { Derivacion } from './types';
@@ -17,11 +17,12 @@ export function useRefrescarTramites() {
 }
 
 /** Quien derivó retira la derivación mientras el destinatario no la haya recibido. */
-export function BotonRetirar({ derivacion, className }: { derivacion: Pick<Derivacion, 'id' | 'estado'>; className?: string }) {
+export function BotonRetirar({ derivacion, className }: { derivacion: Pick<Derivacion, 'id' | 'estado' | 'esVistoBueno'>; className?: string }) {
   const toast = useToast();
   const refrescar = useRefrescarTramites();
   const [abierto, setAbierto] = useState(false);
-  if (derivacion.estado !== 'PENDIENTE') return null;
+  // Un visto bueno no se retira: lo devuelve la oficina que lo tiene, o se anula el documento
+  if (derivacion.estado !== 'PENDIENTE' || derivacion.esVistoBueno) return null;
   return (
     <>
       <button type="button" className={className ?? 'btn'} onClick={() => setAbierto(true)}>
@@ -119,7 +120,7 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
   const [error, setError] = useState('');
 
   const codigoArea = (areaId: string | null) => areas.data?.find((a) => a.id === areaId)?.codigo;
-  const personas = (usuarios.data ?? []).filter((u) => u.rol !== 'CONSULTA' && (!aAreaId || u.areaId === aAreaId));
+  const personas = (usuarios.data ?? []).filter((u) => puedeRecibirDerivaciones(u.rol) && (!aAreaId || u.areaId === aAreaId));
 
   const derivar = useMutation({
     mutationFn: async () => {
@@ -177,10 +178,10 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
             </select>
           )}
         </Campo>
-        <Campo etiqueta="Especialista o responsable" ayuda="Elija una persona, una oficina, o ambas.">
+        <Campo etiqueta="Persona responsable" ayuda="Opcional. Si deja solo la oficina, la recibe su secretaría.">
           {(p) => (
             <select {...p} autoFocus value={aUsuarioId} onChange={(e) => setUsuario(e.target.value)}>
-              <option value="">Sin persona específica</option>
+              <option value="">Sin persona: la recibe la secretaría de la oficina</option>
               {personas.map((u) => (
                 <option key={u.id} value={u.id}>
                   {nombreCompleto(u)}
@@ -222,7 +223,7 @@ export function ModalDerivar({ id, ids, onClose, onListo }: { id?: string; ids?:
  * - Quien gestiona (secretaría, mesa de partes, dirección) puede derivar desde aquí, sin salir de la bandeja.
  * - "Dar por atendido" cierra el trámite; el aviso lo deja claro para no confundirlo con derivar.
  */
-export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<Derivacion, 'id' | 'estado' | 'documentoId'>; compacto?: boolean }) {
+export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<Derivacion, 'id' | 'estado' | 'documentoId' | 'esVistoBueno'>; compacto?: boolean }) {
   const toast = useToast();
   const refrescar = useRefrescarTramites();
   const { puedeGestionar } = useAuth();
@@ -239,6 +240,8 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
 
   if (derivacion.estado !== 'PENDIENTE' && derivacion.estado !== 'RECIBIDA') return null;
   const clase = compacto ? 'btn btn-chico' : 'btn';
+  // En un circuito, "atender" es dar el visto bueno
+  const vb = derivacion.esVistoBueno;
 
   return (
     <>
@@ -254,7 +257,7 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
           </button>
         )}
         <button type="button" className={clase} onClick={() => setModal('atender')}>
-          Dar por atendido
+          {vb ? 'Dar visto bueno' : 'Dar por atendido'}
         </button>
         <button type="button" className={`${clase} btn-peligro`} onClick={() => setModal('devolver')}>
           Devolver
@@ -263,15 +266,15 @@ export function AccionesDerivacion({ derivacion, compacto }: { derivacion: Pick<
       {modal === 'derivar' && <ModalDerivar id={derivacion.documentoId} onClose={() => setModal(null)} />}
       {modal === 'atender' && (
         <ModalTexto
-          titulo="Dar por atendido"
-          etiqueta="¿Cómo se atendió?"
-          ayuda="Ejemplo: se respondió con el Oficio N° 123-2026."
-          aviso="El trámite se cierra. Si otra persona debe atenderlo, use Derivar en vez de esta opción."
-          boton="Dar por atendido"
+          titulo={vb ? 'Dar visto bueno' : 'Dar por atendido'}
+          etiqueta={vb ? 'Comentario del visto bueno' : '¿Cómo se atendió?'}
+          ayuda={vb ? 'Ejemplo: conforme, sin observaciones.' : 'Ejemplo: se respondió con el Oficio N° 123-2026.'}
+          aviso={vb ? 'El documento pasa a la siguiente oficina del circuito.' : 'El trámite se cierra. Si otra persona debe atenderlo, use Derivar en vez de esta opción.'}
+          boton={vb ? 'Dar visto bueno' : 'Dar por atendido'}
           onClose={() => setModal(null)}
           onEnviar={async (respuesta) => {
             await api(`/derivations/${derivacion.id}/attend`, { method: 'POST', body: { respuesta } });
-            toast.ok('Documento marcado como atendido');
+            toast.ok(vb ? 'Visto bueno registrado' : 'Documento marcado como atendido');
             refrescar();
           }}
         />

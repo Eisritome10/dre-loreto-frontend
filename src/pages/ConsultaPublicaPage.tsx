@@ -116,10 +116,6 @@ export default function ConsultaPublicaPage() {
                   <dt>Dónde está ahora</dt>
                   <dd>{r.ubicacionActual}</dd>
                 </div>
-                <div className="completo">
-                  <dt>Asunto</dt>
-                  <dd>{r.asunto}</dd>
-                </div>
               </dl>
               {r.movimientos.length > 0 && (
                 <div>

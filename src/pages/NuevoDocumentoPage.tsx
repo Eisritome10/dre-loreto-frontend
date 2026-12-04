@@ -34,9 +34,8 @@ export default function NuevoDocumentoPage() {
   const original = useQuery({ queryKey: ['documento', respondeA], queryFn: () => api<DocumentoDetalle>(`/documents/${respondeA}`), enabled: !!respondeA });
   const prellenado = useRef(false);
 
-  const soloEmitidos = tieneRol('ESPECIALISTA');
   const esMesa = tieneRol('MESA_PARTES');
-  const [origen, setOrigen] = useState<Origen>(soloEmitidos || respondeA ? 'EMITIDO' : 'EXTERNO');
+  const [origen, setOrigen] = useState<Origen>(respondeA ? 'EMITIDO' : 'EXTERNO');
   const [f, setF] = useState({
     tipoDocumentoId: '',
     areaId: '',
@@ -157,7 +156,7 @@ export default function NuevoDocumentoPage() {
         <fieldset className="tarjeta" style={{ margin: 0 }}>
           <legend style={{ fontWeight: 700, padding: '0 0.4rem' }}>¿Qué tipo de registro es?</legend>
           <div className="opciones">
-            {ORIGENES.filter((o) => (!soloEmitidos || o.valor !== 'EXTERNO') && (!esMesa || o.valor === 'EXTERNO')).map((o) => (
+            {ORIGENES.filter((o) => !esMesa || o.valor === 'EXTERNO').map((o) => (
               <label key={o.valor} className="opcion">
                 <input type="radio" name="origen" value={o.valor} checked={origen === o.valor} onChange={() => setOrigen(o.valor)} />
                 <span className="opcion-caja">
