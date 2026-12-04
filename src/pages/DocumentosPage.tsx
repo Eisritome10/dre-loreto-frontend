@@ -269,7 +269,11 @@ export default function DocumentosPage() {
                       <td data-label="Remitente / destinatario">{d.origen === 'EMITIDO' ? d.destinatario : d.remitente}</td>
                       <td data-label="Estado">
                         <EstadoBadge estado={d.estado} />
-                        {d.listoParaRecoger && <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Listo para recoger</span>}
+                        {d.entregadoEn ? (
+                          <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Entregado</span>
+                        ) : (
+                          d.listoParaRecoger && <span className="badge badge-ok" style={{ marginTop: '0.25rem' }}>✓ Listo para recoger</span>
+                        )}
                       </td>
                       <td data-label="Ubicación actual">
                         {d.ubicacionActual ? (
